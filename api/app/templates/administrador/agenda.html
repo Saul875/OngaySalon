@@ -1,0 +1,226 @@
+{% extends "base_admin.html" %}
+{% block titulo %}Agenda — Ongay Salón{% endblock %}
+{% block titulo_pagina %}Agenda de Citas{% endblock %}
+
+{% block acciones_header %}
+<button id="btn-nueva-cita-admin" class="bg-primary-container text-on-primary font-bold px-4 py-2 rounded text-sm hover:bg-primary transition-colors flex items-center gap-2">
+  <span class="material-symbols-outlined text-base">add</span>
+  Nueva Cita
+</button>
+{% endblock %}
+
+{% block contenido %}
+<!-- Filtros -->
+<section class="bg-surface-container-low border border-surface-container-highest rounded-lg p-6 mb-8">
+  <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end mb-4">
+    <div>
+      <label class="block font-label-caps text-secondary uppercase mb-2">Fecha Inicio</label>
+      <input type="date" id="filtro-inicio" class="w-full bg-surface-container border border-surface-container-highest rounded text-on-surface p-2.5 custom-focus">
+    </div>
+    <div>
+      <label class="block font-label-caps text-secondary uppercase mb-2">Fecha Fin</label>
+      <input type="date" id="filtro-fin" class="w-full bg-surface-container border border-surface-container-highest rounded text-on-surface p-2.5 custom-focus">
+    </div>
+    <div>
+      <label class="block font-label-caps text-secondary uppercase mb-2">Estilista</label>
+      <select id="filtro-estilista" class="w-full bg-surface-container border border-surface-container-highest text-on-surface p-2.5 custom-focus">
+        <option value="">Todos los estilistas</option>
+      </select>
+    </div>
+    <div>
+      <label class="block font-label-caps text-secondary uppercase mb-2">Estado</label>
+      <select id="filtro-estado" class="w-full bg-surface-container border border-surface-container-highest text-on-surface p-2.5 custom-focus">
+        <option value="">Todos los estados</option>
+        <option value="pendiente">Pendiente</option>
+        <option value="confirmada">Confirmada</option>
+        <option value="atendida">Atendida</option>
+        <option value="cancelada">Cancelada</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="flex justify-end gap-2">
+    <button id="btn-limpiar" class="bg-surface-container-highest text-secondary hover:text-on-surface px-4 py-2 rounded text-sm transition-colors">Limpiar filtros</button>
+    <button id="btn-aplicar" class="bg-primary-container text-on-primary font-bold px-6 py-2 rounded text-sm hover:bg-primary transition-colors">Aplicar filtros</button>
+  </div>
+</section>
+
+<!-- Tabla Agenda -->
+<section class="bg-surface-container-low border border-surface-container-highest rounded-lg overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="w-full text-left border-collapse">
+      <thead class="bg-surface-container-highest border-b border-surface-container-highest">
+        <tr>
+          <th class="font-table-header text-secondary uppercase px-6 py-4">Fecha / Hora</th>
+          <th class="font-table-header text-secondary uppercase px-6 py-4">Cliente</th>
+          <th class="font-table-header text-secondary uppercase px-6 py-4">Servicio</th>
+          <th class="font-table-header text-secondary uppercase px-6 py-4">Estilista</th>
+          <th class="font-table-header text-secondary uppercase px-6 py-4">Estado</th>
+          <th class="font-table-header text-secondary uppercase px-6 py-4 text-right">Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="tabla-agenda" class="divide-y divide-surface-container-highest font-body-md">
+        <tr><td colspan="6" class="px-6 py-8 text-center text-secondary">Cargando agenda...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const ESTADO_BADGE = {
+  pendiente:  "bg-surface-container-highest text-secondary border-surface-container-highest",
+  confirmada: "bg-primary-container/20 text-primary-container border-primary-container/30",
+  atendida:   "bg-surface-container-highest text-primary border-surface-container-highest",
+  cancelada:  "bg-error-container/20 text-error border-error/30",
+};
+
+async function initAgenda() {
+  const reqE = await apiFetch("/api/estilistas");
+  if(reqE.ok) {
+    const sel = document.getElementById("filtro-estilista");
+    sel.innerHTML += reqE.data.map(e => `<option value="${e.id}">${e.nombre}</option>`).join("");
+  }
+  cargarAgenda();
+}
+
+async function cargarAgenda() {
+  const fi = document.getElementById("filtro-inicio").value;
+  const ff = document.getElementById("filtro-fin").value;
+  const est = document.getElementById("filtro-estilista").value;
+  const estado = document.getElementById("filtro-estado").value;
+
+  let query = "/api/citas?";
+  if(fi) query += `fecha_inicio=${fi}&`;
+  if(ff) query += `fecha_fin=${ff}&`;
+  if(est) query += `estilista_id=${est}&`;
+  if(estado) query += `estado=${estado}&`;
+
+  const { ok, data } = await apiFetch(query);
+  const tbody = document.getElementById("tabla-agenda");
+
+  if(!ok || !data.length) {
+    tbody.innerHTML = `<tr><td colspan="6" class="px-6 py-8 text-center text-secondary">No hay citas en la agenda.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = data.map(c => `
+    <tr class="hover:bg-surface-container-high transition-colors h-[56px]">
+      <td class="px-6 py-3 text-on-surface whitespace-nowrap">${new Date(c.fecha_hora).toLocaleDateString('es-MX', {day:'2-digit', month:'short'})} - ${new Date(c.fecha_hora).toLocaleTimeString('es-MX', {hour:'2-digit', minute:'2-digit'})}</td>
+      <td class="px-6 py-3 text-on-surface font-semibold">${c.cliente_nombre || '—'}</td>
+      <td class="px-6 py-3 text-secondary">${c.servicio_nombre}</td>
+      <td class="px-6 py-3 text-secondary">${c.estilista_nombre}</td>
+      <td class="px-6 py-3">
+        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold border ${ESTADO_BADGE[c.estado]}">
+          ${c.estado.toUpperCase()}
+        </span>
+      </td>
+      <td class="px-6 py-3 text-right whitespace-nowrap">
+        <select onchange="actualizarEstadoCita(${c.id}, this.value)" class="bg-surface-container border border-surface-container-highest text-xs rounded text-on-surface py-1 px-2 custom-focus">
+          <option value="pendiente" ${c.estado==='pendiente'?'selected':''}>Pendiente</option>
+          <option value="confirmada" ${c.estado==='confirmada'?'selected':''}>Confirmar</option>
+          <option value="atendida" ${c.estado==='atendida'?'selected':''}>Atendida</option>
+          <option value="cancelada" ${c.estado==='cancelada'?'selected':''}>Cancelar</option>
+        </select>
+      </td>
+    </tr>
+  `).join("");
+}
+
+async function actualizarEstadoCita(id, estado) {
+  const { ok, data } = await apiFetch(`/api/citas/${id}/estado`, {
+    method: "PATCH",
+    body: { estado }
+  });
+  if(ok) {
+    mostrarToast("Estado actualizado correctamente.", "exito");
+    cargarAgenda();
+  } else {
+    mostrarToast(data.error || "Error al actualizar.", "error");
+  }
+}
+
+// Modal Nueva Cita Admin
+document.getElementById("btn-nueva-cita-admin").onclick = async () => {
+  const reqS = await apiFetch("/api/servicios?activos=true");
+  const reqE = await apiFetch("/api/estilistas?disponibles=true");
+  const reqC = await apiFetch("/api/clientes");
+
+  if(!reqS.ok || !reqE.ok || !reqC.ok) {
+    mostrarToast("Error al obtener información.", "error");
+    return;
+  }
+
+  const html = `
+    <form id="form-cita-admin" class="space-y-4">
+      <div>
+        <label class="block text-xs font-label-caps text-secondary uppercase mb-1">Cliente</label>
+        <select id="admin-cita-cliente" class="w-full bg-surface-container border border-surface-container-highest rounded text-on-surface p-2 text-sm custom-focus">
+          ${reqC.data.map(c => `<option value="${c.id}">${c.nombre} (${c.correo})</option>`).join("")}
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-label-caps text-secondary uppercase mb-1">Servicio</label>
+        <select id="admin-cita-servicio" class="w-full bg-surface-container border border-surface-container-highest rounded text-on-surface p-2 text-sm custom-focus">
+          ${reqS.data.map(s => `<option value="${s.id}">${s.nombre} - $${s.precio}</option>`).join("")}
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-label-caps text-secondary uppercase mb-1">Estilista</label>
+        <select id="admin-cita-estilista" class="w-full bg-surface-container border border-surface-container-highest rounded text-on-surface p-2 text-sm custom-focus">
+          ${reqE.data.map(e => `<option value="${e.id}">${e.nombre}</option>`).join("")}
+        </select>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-label-caps text-secondary uppercase mb-1">Fecha</label>
+          <input type="date" id="admin-cita-fecha" required class="w-full bg-surface-container border border-surface-container-highest rounded text-on-surface p-2 text-sm custom-focus">
+        </div>
+        <div>
+          <label class="block text-xs font-label-caps text-secondary uppercase mb-1">Hora</label>
+          <input type="time" id="admin-cita-hora" required class="w-full bg-surface-container border border-surface-container-highest rounded text-on-surface p-2 text-sm custom-focus">
+        </div>
+      </div>
+    </form>
+  `;
+
+  abrirModal("Agendar Nueva Cita (Admin)", html, [
+    { texto: "Cancelar", clase: "px-4 py-2 text-secondary hover:text-on-surface text-sm", accion: cerrarModal },
+    { texto: "Guardar Cita", clase: "px-5 py-2 bg-primary-container text-on-primary font-bold rounded text-sm hover:bg-primary", accion: async () => {
+        const id_cliente = document.getElementById("admin-cita-cliente").value;
+        const id_servicio = document.getElementById("admin-cita-servicio").value;
+        const id_estilista = document.getElementById("admin-cita-estilista").value;
+        const fecha = document.getElementById("admin-cita-fecha").value;
+        const hora = document.getElementById("admin-cita-hora").value;
+
+        if(!fecha || !hora) { mostrarToast("Fecha y hora obligatorias", "error"); return; }
+
+        const res = await apiFetch("/api/citas", {
+          method: "POST",
+          body: { id_cliente, id_servicio, id_estilista, fecha_hora: `${fecha}T${hora}:00` }
+        });
+
+        if(res.ok) {
+          mostrarToast("Cita creada exitosamente.", "exito");
+          cerrarModal();
+          cargarAgenda();
+        } else {
+          mostrarToast(res.data.error || "Error al crear cita.", "error");
+        }
+    }}
+  ]);
+};
+
+document.getElementById("btn-aplicar").onclick = cargarAgenda;
+document.getElementById("btn-limpiar").onclick = () => {
+  document.getElementById("filtro-inicio").value = "";
+  document.getElementById("filtro-fin").value = "";
+  document.getElementById("filtro-estilista").value = "";
+  document.getElementById("filtro-estado").value = "";
+  cargarAgenda();
+};
+
+initAgenda();
+</script>
+{% endblock %}

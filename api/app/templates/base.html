@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html class="dark" lang="es">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>{% block titulo %}Ongay Salón{% endblock %}</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=Hanken+Grotesk:wght@400;600;700&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+
+  <!-- Configuración de Tailwind con paleta Ongay Salón -->
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "background":               "#131313",
+            "surface":                  "#131313",
+            "surface-dim":              "#131313",
+            "surface-container-lowest": "#0e0e0e",
+            "surface-container-low":    "#1c1b1b",
+            "surface-container":        "#201f1f",
+            "surface-container-high":   "#2a2a2a",
+            "surface-container-highest":"#353534",
+            "surface-bright":           "#393939",
+            "surface-variant":          "#353534",
+            "on-surface":               "#e5e2e1",
+            "on-surface-variant":       "#d0c5af",
+            "on-background":            "#e5e2e1",
+            "primary":                  "#f2ca50",
+            "primary-container":        "#d4af37",
+            "primary-fixed":            "#ffe088",
+            "primary-fixed-dim":        "#e9c349",
+            "on-primary":               "#3c2f00",
+            "on-primary-container":     "#554300",
+            "on-primary-fixed":         "#241a00",
+            "on-primary-fixed-variant": "#574500",
+            "inverse-primary":          "#735c00",
+            "secondary":                "#c8c6c5",
+            "secondary-container":      "#474746",
+            "secondary-fixed":          "#e5e2e1",
+            "secondary-fixed-dim":      "#c8c6c5",
+            "on-secondary":             "#313030",
+            "on-secondary-container":   "#b7b5b4",
+            "on-secondary-fixed":       "#1b1b1b",
+            "on-secondary-fixed-variant":"#474746",
+            "tertiary":                 "#d0cdcd",
+            "tertiary-container":       "#b4b2b2",
+            "tertiary-fixed":           "#e4e2e1",
+            "tertiary-fixed-dim":       "#c8c6c5",
+            "on-tertiary":              "#303030",
+            "on-tertiary-container":    "#454545",
+            "on-tertiary-fixed":        "#1b1c1c",
+            "on-tertiary-fixed-variant":"#474746",
+            "error":                    "#ffb4ab",
+            "error-container":          "#93000a",
+            "on-error":                 "#690005",
+            "on-error-container":       "#ffdad6",
+            "outline":                  "#99907c",
+            "outline-variant":          "#4d4635",
+            "surface-tint":             "#e9c349",
+            "inverse-surface":          "#e5e2e1",
+            "inverse-on-surface":       "#313030",
+          },
+          borderRadius: {
+            "DEFAULT": "0.25rem",
+            "lg":      "0.5rem",
+            "xl":      "0.75rem",
+            "full":    "9999px",
+          },
+          spacing: {
+            "gutter":            "24px",
+            "container-padding": "32px",
+            "table-row-height":  "56px",
+            "card-gap":          "20px",
+            "base":              "8px",
+          },
+          fontFamily: {
+            "headline-lg": ["Manrope"],
+            "headline-md": ["Manrope"],
+            "headline-sm": ["Manrope"],
+            "body-lg":     ["Hanken Grotesk"],
+            "body-md":     ["Hanken Grotesk"],
+            "table-header":["Hanken Grotesk"],
+            "label-caps":  ["Hanken Grotesk"],
+          },
+          fontSize: {
+            "headline-lg": ["32px", {"lineHeight":"1.2","letterSpacing":"-0.02em","fontWeight":"700"}],
+            "headline-md": ["24px", {"lineHeight":"1.3","fontWeight":"600"}],
+            "headline-sm": ["20px", {"lineHeight":"1.4","fontWeight":"600"}],
+            "body-lg":     ["16px", {"lineHeight":"1.6","fontWeight":"400"}],
+            "body-md":     ["14px", {"lineHeight":"1.5","fontWeight":"400"}],
+            "table-header":["13px", {"lineHeight":"1","fontWeight":"600"}],
+            "label-caps":  ["12px", {"lineHeight":"1","letterSpacing":"0.05em","fontWeight":"700"}],
+          },
+        }
+      }
+    }
+  </script>
+
+  <style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .icon-fill { font-variation-settings: 'FILL' 1; }
+    .custom-focus:focus {
+      outline: none;
+      border-color: #d4af37;
+      box-shadow: 0 0 0 1px #d4af37;
+    }
+    /* Ocultar indicador de fecha nativo en inputs */
+    input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.6); }
+    /* Scrollbar personalizada */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #131313; }
+    ::-webkit-scrollbar-thumb { background: #353534; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #d4af37; }
+  </style>
+
+  {% block head_extra %}{% endblock %}
+</head>
+<body class="bg-background text-on-background min-h-screen font-body-md text-body-md">
+  {% block body %}{% endblock %}
+
+  <!-- Toast de notificaciones -->
+  <div id="toast-container" class="fixed top-5 right-5 z-[9999] flex flex-col gap-3 pointer-events-none"></div>
+
+  <script>
+    // Sistema de toasts
+    function mostrarToast(mensaje, tipo = "exito") {
+      const colores = {
+        exito:     "bg-surface-container-high border-primary text-on-surface",
+        error:     "bg-surface-container-high border-error text-error",
+        info:      "bg-surface-container-high border-secondary text-secondary",
+        advertencia: "bg-surface-container-high border-primary-container text-primary-container",
+      };
+      const iconos = { exito: "check_circle", error: "error", info: "info", advertencia: "warning" };
+
+      const toast = document.createElement("div");
+      toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-lg border
+                         shadow-xl transition-all duration-300 opacity-0 translate-x-4 max-w-sm
+                         ${colores[tipo] || colores.info}`;
+      toast.innerHTML = `
+        <span class="material-symbols-outlined text-xl">${iconos[tipo] || "info"}</span>
+        <span class="font-body-md text-body-md flex-1">${mensaje}</span>
+        <button onclick="this.parentElement.remove()" class="opacity-60 hover:opacity-100">
+          <span class="material-symbols-outlined text-base">close</span>
+        </button>`;
+      document.getElementById("toast-container").appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove("opacity-0", "translate-x-4");
+        toast.classList.add("opacity-100", "translate-x-0");
+      });
+      setTimeout(() => { toast.classList.add("opacity-0"); setTimeout(() => toast.remove(), 300); }, 4000);
+    }
+
+    // Helper para fetch con JSON
+    async function apiFetch(url, opciones = {}) {
+      const defaults = {
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+      };
+      const config = { ...defaults, ...opciones };
+      if (config.body && typeof config.body === "object") {
+        config.body = JSON.stringify(config.body);
+      }
+      const resp = await fetch(url, config);
+      const data = await resp.json().catch(() => ({}));
+      return { ok: resp.ok, status: resp.status, data };
+    }
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

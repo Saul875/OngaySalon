@@ -1,0 +1,348 @@
+{% extends "base_cliente.html" %}
+{% block titulo %}Agendar Cita — Ongay Salón{% endblock %}
+{% block titulo_pagina %}Agenda tu cita{% endblock %}
+
+{% block contenido %}
+<!-- Stepper -->
+<div class="mb-10">
+  <ol class="flex items-center w-full max-w-3xl mx-auto">
+    <!-- Paso 1 -->
+    <li class="flex w-full items-center text-primary-container after:content-[''] after:w-full after:h-px after:border-b after:border-primary-container after:hidden sm:after:inline-block after:mx-4" id="stepper-1">
+      <span class="flex items-center">
+        <span class="w-8 h-8 flex items-center justify-center rounded-full bg-primary-container text-background font-label-caps mr-2 shrink-0">1</span>
+        <span class="font-headline-sm whitespace-nowrap">Servicio</span>
+      </span>
+    </li>
+    <!-- Paso 2 -->
+    <li class="flex w-full items-center text-on-surface-variant after:content-[''] after:w-full after:h-px after:border-b after:border-surface-container-highest after:hidden sm:after:inline-block after:mx-4" id="stepper-2">
+      <span class="flex items-center">
+        <span class="w-8 h-8 flex items-center justify-center rounded-full bg-surface-container-low border border-surface-container-highest text-on-surface-variant font-label-caps mr-2 shrink-0 transition-colors" id="stepper-2-num">2</span>
+        <span class="font-headline-sm whitespace-nowrap">Estilista</span>
+      </span>
+    </li>
+    <!-- Paso 3 -->
+    <li class="flex w-full items-center text-on-surface-variant after:content-[''] after:w-full after:h-px after:border-b after:border-surface-container-highest after:hidden sm:after:inline-block after:mx-4" id="stepper-3">
+      <span class="flex items-center">
+        <span class="w-8 h-8 flex items-center justify-center rounded-full bg-surface-container-low border border-surface-container-highest text-on-surface-variant font-label-caps mr-2 shrink-0 transition-colors" id="stepper-3-num">3</span>
+        <span class="font-headline-sm whitespace-nowrap">Fecha y Hora</span>
+      </span>
+    </li>
+    <!-- Paso 4 -->
+    <li class="flex items-center text-on-surface-variant" id="stepper-4">
+      <span class="flex items-center">
+        <span class="w-8 h-8 flex items-center justify-center rounded-full bg-surface-container-low border border-surface-container-highest text-on-surface-variant font-label-caps mr-2 shrink-0 transition-colors" id="stepper-4-num">4</span>
+        <span class="font-headline-sm whitespace-nowrap">Confirmar</span>
+      </span>
+    </li>
+  </ol>
+</div>
+
+<div class="flex flex-col lg:flex-row gap-8">
+  
+  <!-- Contenido principal (Pasos) -->
+  <div class="flex-1 min-h-[400px]">
+    
+    <!-- PASO 1: Servicio -->
+    <div id="paso-1" class="block">
+      <div id="grid-servicios" class="grid grid-cols-1 md:grid-cols-2 gap-card-gap">
+        <div class="col-span-full flex justify-center py-12"><div class="w-8 h-8 border-2 border-primary-container border-t-transparent rounded-full animate-spin"></div></div>
+      </div>
+    </div>
+
+    <!-- PASO 2: Estilista -->
+    <div id="paso-2" class="hidden">
+      <button class="mb-4 text-secondary hover:text-primary flex items-center gap-1 btn-atras"><span class="material-symbols-outlined text-sm">arrow_back</span> Volver a servicios</button>
+      <div id="grid-estilistas" class="grid grid-cols-1 md:grid-cols-2 gap-card-gap"></div>
+    </div>
+
+    <!-- PASO 3: Fecha y Hora -->
+    <div id="paso-3" class="hidden">
+      <button class="mb-4 text-secondary hover:text-primary flex items-center gap-1 btn-atras"><span class="material-symbols-outlined text-sm">arrow_back</span> Volver a estilistas</button>
+      
+      <div class="bg-surface-container-low border border-surface-container-highest rounded-lg p-6">
+        <div class="mb-6">
+          <label class="block font-label-caps text-secondary uppercase mb-2">Selecciona la Fecha</label>
+          <input type="date" id="input-fecha" class="w-full md:w-1/2 bg-surface-container border border-surface-variant rounded text-on-surface font-body-lg p-3 custom-focus" min="">
+        </div>
+        <div>
+          <label class="block font-label-caps text-secondary uppercase mb-2">Horarios Disponibles</label>
+          <div id="grid-horarios" class="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+            <div class="col-span-full text-secondary py-4">Selecciona una fecha primero.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PASO 4: Confirmar -->
+    <div id="paso-4" class="hidden">
+      <button class="mb-4 text-secondary hover:text-primary flex items-center gap-1 btn-atras"><span class="material-symbols-outlined text-sm">arrow_back</span> Volver a fecha</button>
+      
+      <div class="bg-surface-container-low border border-surface-container-highest rounded-lg p-6">
+        <div class="mb-6">
+          <label class="block font-label-caps text-secondary uppercase mb-2">Notas adicionales para el estilista (opcional)</label>
+          <textarea id="input-notas" rows="3" class="w-full bg-surface-container border border-surface-variant rounded text-on-surface font-body-lg p-3 custom-focus resize-none" placeholder="¿Algún requerimiento especial?"></textarea>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Resumen Lateral -->
+  <div class="w-full lg:w-[320px] shrink-0">
+    <div class="bg-surface-container-low border border-surface-container-highest rounded-lg sticky top-[100px] flex flex-col h-auto">
+      <div class="p-6 border-b border-surface-container-highest">
+        <h2 class="font-headline-md text-on-surface">Resumen</h2>
+      </div>
+      
+      <div class="p-6 flex-1 flex flex-col gap-6">
+        <!-- Servicio -->
+        <div>
+          <p class="font-label-caps text-secondary uppercase mb-1">Servicio</p>
+          <p class="font-body-lg text-on-surface" id="resumen-servicio">—</p>
+          <p class="text-primary-container font-semibold mt-1" id="resumen-precio"></p>
+        </div>
+        <!-- Estilista -->
+        <div>
+          <p class="font-label-caps text-secondary uppercase mb-1">Estilista</p>
+          <p class="font-body-lg text-on-surface" id="resumen-estilista">—</p>
+        </div>
+        <!-- Fecha/Hora -->
+        <div>
+          <p class="font-label-caps text-secondary uppercase mb-1">Fecha y Hora</p>
+          <p class="font-body-lg text-on-surface" id="resumen-fecha">—</p>
+        </div>
+      </div>
+
+      <div class="p-6 bg-surface-container border-t border-surface-container-highest rounded-b-lg">
+        <button id="btn-continuar" class="w-full py-3 rounded bg-primary-container text-on-primary font-bold opacity-50 cursor-not-allowed transition-all" disabled>
+          Continuar
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Estado
+let estado = {
+  paso: 1,
+  servicio: null,
+  estilista: null,
+  fecha: null,
+  hora: null
+};
+
+// Configuración de fecha actual
+const inputFecha = document.getElementById("input-fecha");
+const hoy = new Date();
+hoy.setMinutes(hoy.getMinutes() - hoy.getTimezoneOffset());
+inputFecha.min = hoy.toISOString().split("T")[0];
+
+const ICONOS = {
+  "corte": "content_cut", "color": "palette", "keratina": "water_drop",
+  "manicura": "spa", "pedicura": "self_care", "facial": "face_retouching_natural"
+};
+const getIcon = (nombre) => {
+  const n = nombre.toLowerCase();
+  for (const [k, v] of Object.entries(ICONOS)) if (n.includes(k)) return v;
+  return "spa";
+};
+
+// Carga Inicial
+async function init() {
+  // Cargar servicios
+  const req = await apiFetch("/api/servicios?activos=true");
+  const gridS = document.getElementById("grid-servicios");
+  if(req.ok) {
+    gridS.innerHTML = req.data.map(s => `
+      <div class="bg-surface-container border border-surface-container-highest hover:border-primary-container rounded-lg p-5 cursor-pointer transition-colors"
+           onclick="seleccionarServicio(${s.id}, '${s.nombre}', ${s.precio})">
+        <div class="flex justify-between items-start mb-3">
+          <div class="w-10 h-10 rounded-full bg-surface-container-high flex items-center justify-center text-primary-container"><span class="material-symbols-outlined text-sm">${getIcon(s.nombre)}</span></div>
+          <span class="font-headline-md">$${s.precio.toLocaleString('es-MX')}</span>
+        </div>
+        <h3 class="font-headline-sm mb-1">${s.nombre}</h3>
+        <p class="text-secondary text-sm mb-3">${s.descripcion}</p>
+        <span class="text-xs text-secondary bg-surface-container-highest px-2 py-1 rounded">${s.duracion_minutos} min</span>
+      </div>
+    `).join("");
+  }
+
+  // Cargar estilistas
+  const reqE = await apiFetch("/api/estilistas?disponibles=true");
+  const gridE = document.getElementById("grid-estilistas");
+  if(reqE.ok) {
+    window.estilistasData = reqE.data;
+    gridE.innerHTML = reqE.data.map(e => `
+      <div class="bg-surface-container border border-surface-container-highest hover:border-primary-container rounded-lg p-5 cursor-pointer transition-colors"
+           onclick="seleccionarEstilista(${e.id}, '${e.nombre}')">
+        <div class="flex items-center gap-3 mb-2">
+          <div class="w-12 h-12 rounded-full bg-surface-container-highest flex items-center justify-center text-secondary"><span class="material-symbols-outlined">face</span></div>
+          <div>
+            <h3 class="font-headline-sm">${e.nombre}</h3>
+            <p class="text-secondary text-sm">${e.especialidad}</p>
+          </div>
+        </div>
+      </div>
+    `).join("");
+  }
+}
+init();
+
+// Acciones de selección
+function seleccionarServicio(id, nombre, precio) {
+  estado.servicio = {id, nombre, precio};
+  document.getElementById("resumen-servicio").textContent = nombre;
+  document.getElementById("resumen-precio").textContent = `$${precio.toLocaleString('es-MX')}`;
+  avanzarPaso(2);
+}
+
+function seleccionarEstilista(id, nombre) {
+  estado.estilista = {id, nombre};
+  document.getElementById("resumen-estilista").textContent = nombre;
+  avanzarPaso(3);
+}
+
+inputFecha.addEventListener("change", async (e) => {
+  estado.fecha = e.target.value;
+  estado.hora = null;
+  actualizarResumenFecha();
+  
+  if(!estado.fecha || !estado.estilista) return;
+  
+  const gridH = document.getElementById("grid-horarios");
+  gridH.innerHTML = `<div class="col-span-full py-4"><span class="w-5 h-5 border-2 border-primary-container border-t-transparent rounded-full animate-spin inline-block"></span></div>`;
+  
+  const req = await apiFetch(`/api/estilistas/${estado.estilista.id}/horarios-ocupados?fecha=${estado.fecha}`);
+  if(req.ok) {
+    const ocupados = req.data.horarios_ocupados;
+    const estilista = window.estilistasData.find(e => e.id === estado.estilista.id);
+    
+    // Generar horas de inicio a fin en intervalos de 30 mins
+    let horasHTML = "";
+    let [hInicio, mInicio] = estilista.horario_inicio.split(":").map(Number);
+    let [hFin, mFin] = estilista.horario_fin.split(":").map(Number);
+    
+    let currH = hInicio;
+    let currM = mInicio;
+    
+    while(currH < hFin || (currH === hFin && currM < mFin)) {
+      const horaStr = `${currH.toString().padStart(2,'0')}:${currM.toString().padStart(2,'0')}`;
+      const isOcupado = ocupados.includes(horaStr);
+      
+      if(isOcupado) {
+        horasHTML += `<button class="p-2 border border-surface-container-highest bg-surface-container-low text-surface-container-highest rounded cursor-not-allowed" disabled>${horaStr}</button>`;
+      } else {
+        horasHTML += `<button onclick="seleccionarHora('${horaStr}')" class="btn-hora p-2 border border-surface-container-highest bg-surface-container hover:border-primary-container rounded transition-colors text-on-surface">${horaStr}</button>`;
+      }
+      
+      currM += 30;
+      if(currM >= 60) { currH++; currM = 0; }
+    }
+    gridH.innerHTML = horasHTML || '<div class="col-span-full">No hay horarios.</div>';
+  }
+});
+
+function seleccionarHora(hora) {
+  estado.hora = hora;
+  actualizarResumenFecha();
+  // Highlight botón seleccionado
+  document.querySelectorAll(".btn-hora").forEach(b => {
+    if(b.textContent === hora) b.classList.add("bg-primary-container/20", "border-primary-container", "text-primary-container");
+    else b.classList.remove("bg-primary-container/20", "border-primary-container", "text-primary-container");
+  });
+  
+  const btn = document.getElementById("btn-continuar");
+  btn.disabled = false;
+  btn.classList.remove("opacity-50", "cursor-not-allowed");
+}
+
+function actualizarResumenFecha() {
+  const d = estado.fecha ? new Date(estado.fecha + "T00:00:00").toLocaleDateString('es-MX', {day:'2-digit', month:'short'}) : '';
+  const h = estado.hora || '';
+  document.getElementById("resumen-fecha").textContent = (d && h) ? `${d} a las ${h}` : '—';
+}
+
+// Navegación
+document.querySelectorAll(".btn-atras").forEach((b, i) => b.onclick = () => avanzarPaso(i+1));
+
+function avanzarPaso(nPaso) {
+  // Ocultar todos
+  [1,2,3,4].forEach(p => {
+    document.getElementById(`paso-${p}`).classList.add("hidden");
+    const st = document.getElementById(`stepper-${p}`);
+    if(p < nPaso) {
+      st.classList.add("text-primary-container", "after:border-primary-container");
+      st.classList.remove("text-on-surface-variant", "after:border-surface-container-highest");
+      document.getElementById(`stepper-${p}-num`)?.classList.add("bg-primary-container", "text-on-primary", "border-transparent");
+      document.getElementById(`stepper-${p}-num`)?.classList.remove("bg-surface-container-low", "text-on-surface-variant", "border-surface-container-highest");
+    } else if (p === nPaso) {
+      st.classList.add("text-primary-container");
+      st.classList.remove("text-on-surface-variant");
+      st.classList.remove("after:border-primary-container");
+      st.classList.add("after:border-surface-container-highest");
+      document.getElementById(`stepper-${p}-num`)?.classList.add("bg-primary-container", "text-on-primary", "border-transparent");
+      document.getElementById(`stepper-${p}-num`)?.classList.remove("bg-surface-container-low", "text-on-surface-variant", "border-surface-container-highest");
+    } else {
+      st.classList.remove("text-primary-container", "after:border-primary-container");
+      st.classList.add("text-on-surface-variant", "after:border-surface-container-highest");
+      document.getElementById(`stepper-${p}-num`)?.classList.remove("bg-primary-container", "text-on-primary", "border-transparent");
+      document.getElementById(`stepper-${p}-num`)?.classList.add("bg-surface-container-low", "text-on-surface-variant", "border-surface-container-highest");
+    }
+  });
+  
+  estado.paso = nPaso;
+  document.getElementById(`paso-${nPaso}`).classList.remove("hidden");
+  
+  const btn = document.getElementById("btn-continuar");
+  if(nPaso === 3) {
+    if(estado.fecha && estado.hora) { btn.disabled = false; btn.classList.remove("opacity-50", "cursor-not-allowed"); }
+    else { btn.disabled = true; btn.classList.add("opacity-50", "cursor-not-allowed"); }
+    btn.textContent = "Continuar";
+  } else if (nPaso === 4) {
+    btn.disabled = false;
+    btn.classList.remove("opacity-50", "cursor-not-allowed");
+    btn.textContent = "Confirmar Cita";
+  } else {
+    btn.disabled = true;
+    btn.classList.add("opacity-50", "cursor-not-allowed");
+    btn.textContent = "Continuar";
+  }
+}
+
+document.getElementById("btn-continuar").addEventListener("click", async () => {
+  if (estado.paso === 3) avanzarPaso(4);
+  else if (estado.paso === 4) {
+    const btn = document.getElementById("btn-continuar");
+    btn.disabled = true;
+    btn.textContent = "Guardando...";
+    
+    // Convertir a formato ISO local (sin Z para evitar desfase)
+    const fechaISO = `${estado.fecha}T${estado.hora}:00`;
+    
+    const res = await apiFetch("/api/citas", {
+      method: "POST",
+      body: {
+        id_servicio: estado.servicio.id,
+        id_estilista: estado.estilista.id,
+        fecha_hora: fechaISO,
+        notas: document.getElementById("input-notas").value
+      }
+    });
+    
+    if(res.ok) {
+      mostrarToast("¡Cita agendada con éxito!", "exito");
+      setTimeout(() => window.location.href = "/mis-citas", 1000);
+    } else {
+      mostrarToast(res.data.error || "Error al agendar cita.", "error");
+      btn.disabled = false;
+      btn.textContent = "Confirmar Cita";
+    }
+  }
+});
+
+</script>
+{% endblock %}

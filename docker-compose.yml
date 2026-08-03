@@ -1,0 +1,15 @@
+services:
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: ongay_salon_api
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./api/instance:/app/instance
+    environment:
+      - SECRET_KEY=clave_secreta_ongay_salon_prod_2026
+      - DATABASE_URL=sqlite:////app/instance/ongay_salon.db
+      - FLASK_ENV=production
+    restart: unless-stopped

@@ -1,0 +1,21 @@
+FROM python:3.12-slim
+
+# Evitar escritura de archivos .pyc y forzar logs inmediatos
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+# Instalar dependencias
+COPY requirements.txt /app/
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copiar código fuente
+COPY . /app/
+
+# Crear carpeta instance para SQLite
+RUN mkdir -p /app/instance
+
+EXPOSE 5000
+
+CMD ["python", "ejecutar.py"]

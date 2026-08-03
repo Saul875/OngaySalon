@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block titulo %}Iniciar Sesión — Ongay Salón{% endblock %}
+
+{% block body %}
+<div class="min-h-screen bg-background text-on-background flex">
+
+  <!-- Panel izquierdo: imagen / branding -->
+  <div class="hidden lg:flex lg:w-1/2 relative bg-surface-container-lowest border-r border-surface-container-highest">
+    <div class="absolute inset-0 opacity-20"
+         style="background: radial-gradient(ellipse 60% 80% at 30% 60%, #d4af37 0%, transparent 70%);"></div>
+    <div class="relative z-10 flex flex-col items-start justify-center p-16 h-full w-full">
+      <div class="mb-8">
+        <span class="material-symbols-outlined text-primary-container" style="font-size:80px; font-variation-settings:'FILL' 0,'wght' 100;">spa</span>
+      </div>
+      <h1 class="font-headline-lg text-[48px] text-primary mb-4 leading-tight">Ongay Salón</h1>
+      <p class="font-headline-md text-headline-md text-secondary max-w-md leading-relaxed">
+        Administración Premium para el cuidado de tu belleza.
+      </p>
+      <div class="mt-12 flex gap-6">
+        <div class="text-center">
+          <div class="font-headline-md text-headline-md text-primary">+500</div>
+          <div class="text-secondary text-xs uppercase tracking-wider">Clientes</div>
+        </div>
+        <div class="w-px bg-surface-container-highest"></div>
+        <div class="text-center">
+          <div class="font-headline-md text-headline-md text-primary">3</div>
+          <div class="text-secondary text-xs uppercase tracking-wider">Estilistas</div>
+        </div>
+        <div class="w-px bg-surface-container-highest"></div>
+        <div class="text-center">
+          <div class="font-headline-md text-headline-md text-primary">6</div>
+          <div class="text-secondary text-xs uppercase tracking-wider">Servicios</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Panel derecho: formulario -->
+  <div class="w-full lg:w-1/2 flex items-center justify-center p-container-padding bg-background">
+    <div class="w-full max-w-md bg-surface-container-low p-10 rounded-xl border border-surface-variant shadow-2xl">
+
+      <!-- Logo mobile -->
+      <div class="lg:hidden text-center mb-8">
+        <div class="font-headline-md text-headline-md text-primary mb-1">Ongay Salón</div>
+        <div class="text-secondary font-body-md text-body-md">Administración Premium</div>
+      </div>
+
+      <h2 class="font-headline-md text-headline-md text-on-surface mb-2">Bienvenido de nuevo</h2>
+      <p class="text-secondary font-body-md text-body-md mb-8">Ingresa tus credenciales para continuar.</p>
+
+      <!-- Alerta de error -->
+      <div id="alerta-error" class="hidden mb-6 bg-error-container/20 border border-error/30 rounded-lg p-4 flex items-start gap-3">
+        <span class="material-symbols-outlined text-error">error</span>
+        <span id="texto-error" class="text-error font-body-md text-body-md"></span>
+      </div>
+
+      <form id="form-login" class="space-y-5">
+        <!-- Correo -->
+        <div>
+          <label class="block font-label-caps text-label-caps text-secondary uppercase mb-2" for="correo">
+            Correo Electrónico
+          </label>
+          <div class="relative">
+            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-secondary text-xl">mail</span>
+            <input id="correo" name="correo" type="email" required
+                   placeholder="tu@correo.com" autocomplete="email"
+                   class="w-full pl-10 pr-4 py-3 bg-surface-container border border-surface-variant rounded text-on-surface
+                          font-body-lg text-body-lg custom-focus transition-colors duration-200"/>
+          </div>
+        </div>
+
+        <!-- Contraseña -->
+        <div>
+          <label class="block font-label-caps text-label-caps text-secondary uppercase mb-2" for="contrasena">
+            Contraseña
+          </label>
+          <div class="relative">
+            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-secondary text-xl">lock</span>
+            <input id="contrasena" name="contrasena" type="password" required
+                   placeholder="••••••••" autocomplete="current-password"
+                   class="w-full pl-10 pr-10 py-3 bg-surface-container border border-surface-variant rounded text-on-surface
+                          font-body-lg text-body-lg custom-focus transition-colors duration-200"/>
+            <button type="button" id="toggle-pass"
+                    class="absolute right-3 top-1/2 -translate-y-1/2 text-secondary hover:text-primary transition-colors">
+              <span class="material-symbols-outlined text-xl">visibility</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Recordarme -->
+        <div class="flex items-center justify-between">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input id="recordar" type="checkbox"
+                   class="h-4 w-4 rounded border-surface-variant bg-surface-container text-primary-container cursor-pointer"/>
+            <span class="font-body-md text-body-md text-secondary">Recordarme</span>
+          </label>
+        </div>
+
+        <!-- Botón submit -->
+        <button type="submit" id="btn-login"
+                class="w-full flex justify-center items-center gap-2 py-3 px-4 rounded font-headline-sm text-base
+                       text-on-primary bg-primary-container hover:bg-primary transition-colors duration-200 mt-2">
+          <span id="spinner-login" class="hidden w-4 h-4 border-2 border-on-primary border-t-transparent rounded-full animate-spin"></span>
+          Iniciar Sesión
+        </button>
+      </form>
+
+      <div class="mt-8 pt-6 border-t border-surface-variant text-center">
+        <p class="font-body-md text-body-md text-secondary">
+          ¿Nuevo cliente?
+          <a href="{{ url_for('autenticacion.vista_registro') }}"
+             class="text-primary hover:text-primary-fixed transition-colors ml-1 font-semibold">
+            Crear una cuenta
+          </a>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Toggle visibilidad de contraseña
+  const togglePass = document.getElementById("toggle-pass");
+  const inputPass = document.getElementById("contrasena");
+  togglePass.addEventListener("click", () => {
+    const visible = inputPass.type === "text";
+    inputPass.type = visible ? "password" : "text";
+    togglePass.querySelector("span").textContent = visible ? "visibility" : "visibility_off";
+  });
+
+  // Envío del formulario
+  document.getElementById("form-login").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById("btn-login");
+    const spinner = document.getElementById("spinner-login");
+    const alerta = document.getElementById("alerta-error");
+
+    btn.disabled = true;
+    spinner.classList.remove("hidden");
+    alerta.classList.add("hidden");
+
+    const { ok, data } = await apiFetch("/api/autenticacion/iniciar-sesion", {
+      method: "POST",
+      body: {
+        correo: document.getElementById("correo").value,
+        contrasena: document.getElementById("contrasena").value,
+        recordar: document.getElementById("recordar").checked,
+      },
+    });
+
+    if (ok) {
+      mostrarToast("Sesión iniciada correctamente.", "exito");
+      setTimeout(() => { window.location.href = data.redirigir || "/panel"; }, 500);
+    } else {
+      document.getElementById("texto-error").textContent = data.error || "Error al iniciar sesión.";
+      alerta.classList.remove("hidden");
+      btn.disabled = false;
+      spinner.classList.add("hidden");
+    }
+  });
+</script>
+{% endblock %}

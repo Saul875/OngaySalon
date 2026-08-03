@@ -1,0 +1,159 @@
+{% extends "base_admin.html" %}
+{% block titulo %}Reportes — Ongay Salón{% endblock %}
+{% block titulo_pagina %}Generación de Reportes{% endblock %}
+
+{% block contenido %}
+<!-- Filtros de reporte -->
+<section class="bg-surface-container-low border border-surface-container-highest rounded-lg p-6 mb-8">
+  <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4 items-end mb-4">
+    <div>
+      <label class="block font-label-caps text-secondary uppercase mb-2">Fecha Inicio</label>
+      <input type="date" id="rep-inicio" class="w-full bg-surface-container border border-surface-container-highest rounded text-on-surface p-2 text-sm custom-focus">
+    </div>
+    <div>
+      <label class="block font-label-caps text-secondary uppercase mb-2">Fecha Fin</label>
+      <input type="date" id="rep-fin" class="w-full bg-surface-container border border-surface-container-highest rounded text-on-surface p-2 text-sm custom-focus">
+    </div>
+    <div>
+      <label class="block font-label-caps text-secondary uppercase mb-2">Tipo de Reporte</label>
+      <select id="rep-tipo" class="w-full bg-surface-container border border-surface-container-highest text-on-surface p-2 text-sm custom-focus">
+        <option value="citas">Citas</option>
+        <option value="ingresos">Ingresos</option>
+        <option value="clientes">Clientes</option>
+        <option value="servicios">Servicios Top</option>
+        <option value="estilistas">Desempeño Estilistas</option>
+      </select>
+    </div>
+    <div>
+      <label class="block font-label-caps text-secondary uppercase mb-2">Estilista</label>
+      <select id="rep-estilista" class="w-full bg-surface-container border border-surface-container-highest text-on-surface p-2 text-sm custom-focus">
+        <option value="">Todos</option>
+      </select>
+    </div>
+    <div>
+      <label class="block font-label-caps text-secondary uppercase mb-2">Servicio</label>
+      <select id="rep-servicio" class="w-full bg-surface-container border border-surface-container-highest text-on-surface p-2 text-sm custom-focus">
+        <option value="">Todos</option>
+      </select>
+    </div>
+    <div>
+      <label class="block font-label-caps text-secondary uppercase mb-2">Estado</label>
+      <select id="rep-estado" class="w-full bg-surface-container border border-surface-container-highest text-on-surface p-2 text-sm custom-focus">
+        <option value="">Todos</option>
+        <option value="pendiente">Pendiente</option>
+        <option value="confirmada">Confirmada</option>
+        <option value="atendida">Atendida</option>
+        <option value="cancelada">Cancelada</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="flex justify-end gap-3">
+    <button id="btn-rep-limpiar" class="bg-surface-container-highest text-secondary hover:text-on-surface px-4 py-2 rounded text-sm transition-colors">Limpiar filtros</button>
+    <button id="btn-rep-generar" class="bg-primary-container text-on-primary font-bold px-6 py-2 rounded text-sm hover:bg-primary transition-colors">Generar reporte</button>
+    <button id="btn-rep-pdf" class="border border-primary-container text-primary-container font-bold px-6 py-2 rounded text-sm hover:bg-primary-container hover:text-on-primary transition-colors flex items-center gap-2">
+      <span class="material-symbols-outlined text-base">picture_as_pdf</span> Descargar PDF
+    </button>
+  </div>
+</section>
+
+<!-- Vista Previa de Reporte -->
+<section class="bg-surface-container-low border border-surface-container-highest rounded-lg overflow-hidden">
+  <div class="px-6 py-4 border-b border-surface-container-highest flex justify-between items-center bg-surface-container">
+    <div>
+      <h3 class="font-headline-sm text-on-surface" id="rep-titulo-prev">Vista previa del reporte</h3>
+      <p class="text-secondary text-xs mt-0.5" id="rep-info-prev">Selecciona los filtros y haz clic en "Generar reporte"</p>
+    </div>
+    <span class="bg-surface-container-highest text-primary-container text-xs font-bold px-3 py-1 rounded-full" id="rep-badge-total">0 Registros</span>
+  </div>
+
+  <div class="overflow-x-auto">
+    <table class="w-full text-left border-collapse">
+      <thead id="tabla-rep-head" class="bg-surface-container-highest border-b border-surface-container-highest">
+        <tr><th class="px-6 py-4 font-table-header text-secondary uppercase">Sin datos</th></tr>
+      </thead>
+      <tbody id="tabla-rep-body" class="divide-y divide-surface-container-highest font-body-md">
+        <tr><td class="px-6 py-8 text-center text-secondary">Genera un reporte para visualizar la vista previa.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function initReportes() {
+  const reqE = await apiFetch("/api/estilistas");
+  if(reqE.ok) {
+    document.getElementById("rep-estilista").innerHTML += reqE.data.map(e => `<option value="${e.id}">${e.nombre}</option>`).join("");
+  }
+  const reqS = await apiFetch("/api/servicios");
+  if(reqS.ok) {
+    document.getElementById("rep-servicio").innerHTML += reqS.data.map(s => `<option value="${s.id}">${s.nombre}</option>`).join("");
+  }
+}
+
+function obtenerQueryReporte() {
+  const ini = document.getElementById("rep-inicio").value;
+  const fin = document.getElementById("rep-fin").value;
+  const tipo = document.getElementById("rep-tipo").value;
+  const est = document.getElementById("rep-estilista").value;
+  const srv = document.getElementById("rep-servicio").value;
+  const estado = document.getElementById("rep-estado").value;
+
+  let q = `?tipo=${tipo}`;
+  if(ini) q += `&fecha_inicio=${ini}`;
+  if(fin) q += `&fecha_fin=${fin}`;
+  if(est) q += `&estilista_id=${est}`;
+  if(srv) q += `&servicio_id=${srv}`;
+  if(estado) q += `&estado=${estado}`;
+  return q;
+}
+
+async function generarReporte() {
+  const q = obtenerQueryReporte();
+  const { ok, data } = await apiFetch(`/api/reportes${q}`);
+  if(!ok) { mostrarToast("Error al generar reporte.", "error"); return; }
+
+  document.getElementById("rep-titulo-prev").textContent = `Reporte de ${data.tipo.toUpperCase()}`;
+  document.getElementById("rep-info-prev").textContent = `Periodo: ${data.periodo.inicio} al ${data.periodo.fin}`;
+  document.getElementById("rep-badge-total").textContent = `${data.total_registros} Registros`;
+
+  const head = document.getElementById("tabla-rep-head");
+  const body = document.getElementById("tabla-rep-body");
+
+  if(!data.registros.length) {
+    head.innerHTML = `<tr><th class="px-6 py-4 font-table-header text-secondary uppercase">Reporte Vacio</th></tr>`;
+    body.innerHTML = `<tr><td class="px-6 py-8 text-center text-secondary">No se encontraron registros para los filtros seleccionados.</td></tr>`;
+    return;
+  }
+
+  head.innerHTML = `<tr>${data.columnas.map(c => `<th class="px-6 py-4 font-table-header text-secondary uppercase">${c}</th>`).join("")}</tr>`;
+  
+  body.innerHTML = data.registros.map(r => {
+    const vals = Object.values(r);
+    return `<tr class="hover:bg-surface-container-high transition-colors h-[52px]">
+      ${vals.map(v => `<td class="px-6 py-3 text-on-surface">${v || '—'}</td>`).join("")}
+    </tr>`;
+  }).join("");
+}
+
+document.getElementById("btn-rep-generar").onclick = generarReporte;
+document.getElementById("btn-rep-pdf").onclick = () => {
+  const q = obtenerQueryReporte();
+  window.open(`/api/reportes/pdf${q}`, '_blank');
+};
+document.getElementById("btn-rep-limpiar").onclick = () => {
+  document.getElementById("rep-inicio").value = "";
+  document.getElementById("rep-fin").value = "";
+  document.getElementById("rep-tipo").value = "citas";
+  document.getElementById("rep-estilista").value = "";
+  document.getElementById("rep-servicio").value = "";
+  document.getElementById("rep-estado").value = "";
+  generarReporte();
+};
+
+initReportes();
+generarReporte();
+</script>
+{% endblock %}

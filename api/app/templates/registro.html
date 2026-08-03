@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block titulo %}Crear Cuenta — Ongay Salón{% endblock %}
+
+{% block body %}
+<div class="min-h-screen bg-background flex items-center justify-center p-container-padding">
+  <div class="w-full max-w-lg">
+
+    <!-- Logo -->
+    <div class="text-center mb-8">
+      <a href="{{ url_for('autenticacion.vista_inicio') }}" class="inline-block">
+        <div class="font-headline-md text-headline-md text-primary font-bold">Ongay Salón</div>
+        <div class="text-secondary font-body-md text-body-md">Administración Premium</div>
+      </a>
+    </div>
+
+    <div class="bg-surface-container-low border border-surface-variant rounded-xl shadow-2xl p-10">
+      <h1 class="font-headline-md text-headline-md text-on-surface mb-1">Crear una cuenta</h1>
+      <p class="text-secondary font-body-md text-body-md mb-8">Únete a Ongay Salón y agenda tu primera cita.</p>
+
+      <!-- Alerta de error -->
+      <div id="alerta-error" class="hidden mb-6 bg-error-container/20 border border-error/30 rounded-lg p-4 flex items-start gap-3">
+        <span class="material-symbols-outlined text-error">error</span>
+        <span id="texto-error" class="text-error font-body-md text-body-md"></span>
+      </div>
+
+      <form id="form-registro" class="space-y-5">
+        <!-- Nombre -->
+        <div>
+          <label class="block font-label-caps text-label-caps text-secondary uppercase mb-2" for="nombre">
+            Nombre Completo
+          </label>
+          <div class="relative">
+            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-secondary text-xl">person</span>
+            <input id="nombre" name="nombre" type="text" required placeholder="Tu nombre completo" autocomplete="name"
+                   class="w-full pl-10 pr-4 py-3 bg-surface-container border border-surface-variant rounded text-on-surface
+                          font-body-lg text-body-lg custom-focus transition-colors duration-200"/>
+          </div>
+        </div>
+
+        <!-- Correo -->
+        <div>
+          <label class="block font-label-caps text-label-caps text-secondary uppercase mb-2" for="correo">
+            Correo Electrónico
+          </label>
+          <div class="relative">
+            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-secondary text-xl">mail</span>
+            <input id="correo" name="correo" type="email" required placeholder="tu@correo.com" autocomplete="email"
+                   class="w-full pl-10 pr-4 py-3 bg-surface-container border border-surface-variant rounded text-on-surface
+                          font-body-lg text-body-lg custom-focus transition-colors duration-200"/>
+          </div>
+        </div>
+
+        <!-- Teléfono -->
+        <div>
+          <label class="block font-label-caps text-label-caps text-secondary uppercase mb-2" for="telefono">
+            Teléfono <span class="text-xs normal-case font-normal">(opcional)</span>
+          </label>
+          <div class="relative">
+            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-secondary text-xl">phone</span>
+            <input id="telefono" name="telefono" type="tel" placeholder="+52 55 1234 5678" autocomplete="tel"
+                   class="w-full pl-10 pr-4 py-3 bg-surface-container border border-surface-variant rounded text-on-surface
+                          font-body-lg text-body-lg custom-focus transition-colors duration-200"/>
+          </div>
+        </div>
+
+        <!-- Contraseña -->
+        <div>
+          <label class="block font-label-caps text-label-caps text-secondary uppercase mb-2" for="contrasena">
+            Contraseña
+          </label>
+          <div class="relative">
+            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-secondary text-xl">lock</span>
+            <input id="contrasena" name="contrasena" type="password" required
+                   placeholder="Mínimo 8 caracteres" autocomplete="new-password"
+                   class="w-full pl-10 pr-4 py-3 bg-surface-container border border-surface-variant rounded text-on-surface
+                          font-body-lg text-body-lg custom-focus transition-colors duration-200"/>
+          </div>
+        </div>
+
+        <!-- Confirmar contraseña -->
+        <div>
+          <label class="block font-label-caps text-label-caps text-secondary uppercase mb-2" for="confirmar">
+            Confirmar Contraseña
+          </label>
+          <div class="relative">
+            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-secondary text-xl">lock_reset</span>
+            <input id="confirmar" name="confirmar" type="password" required
+                   placeholder="Repite tu contraseña" autocomplete="new-password"
+                   class="w-full pl-10 pr-4 py-3 bg-surface-container border border-surface-variant rounded text-on-surface
+                          font-body-lg text-body-lg custom-focus transition-colors duration-200"/>
+          </div>
+        </div>
+
+        <!-- Botón -->
+        <button type="submit" id="btn-registro"
+                class="w-full flex justify-center items-center gap-2 py-3 px-4 rounded font-headline-sm text-base
+                       text-on-primary bg-primary-container hover:bg-primary transition-colors duration-200 mt-2">
+          <span id="spinner-registro" class="hidden w-4 h-4 border-2 border-on-primary border-t-transparent rounded-full animate-spin"></span>
+          Crear cuenta
+        </button>
+      </form>
+
+      <div class="mt-8 pt-6 border-t border-surface-variant text-center">
+        <p class="font-body-md text-body-md text-secondary">
+          ¿Ya tienes cuenta?
+          <a href="{{ url_for('autenticacion.vista_iniciar_sesion') }}"
+             class="text-primary hover:text-primary-fixed transition-colors ml-1 font-semibold">
+            Iniciar sesión
+          </a>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.getElementById("form-registro").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById("btn-registro");
+    const spinner = document.getElementById("spinner-registro");
+    const alerta = document.getElementById("alerta-error");
+
+    btn.disabled = true;
+    spinner.classList.remove("hidden");
+    alerta.classList.add("hidden");
+
+    const { ok, data } = await apiFetch("/api/autenticacion/registro", {
+      method: "POST",
+      body: {
+        nombre: document.getElementById("nombre").value,
+        correo: document.getElementById("correo").value,
+        telefono: document.getElementById("telefono").value,
+        contrasena: document.getElementById("contrasena").value,
+        confirmar_contrasena: document.getElementById("confirmar").value,
+      },
+    });
+
+    if (ok) {
+      mostrarToast("¡Cuenta creada! Bienvenido a Ongay Salón.", "exito");
+      setTimeout(() => { window.location.href = "/panel"; }, 600);
+    } else {
+      document.getElementById("texto-error").textContent = data.error || "Error al crear la cuenta.";
+      alerta.classList.remove("hidden");
+      btn.disabled = false;
+      spinner.classList.add("hidden");
+    }
+  });
+</script>
+{% endblock %}

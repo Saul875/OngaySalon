@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="flex min-h-screen">
+
+  <!-- ─────────── SIDEBAR ADMINISTRADOR ─────────── -->
+  <nav class="bg-surface-container-low w-[260px] h-screen fixed left-0 top-0 border-r border-surface-container-highest flex flex-col justify-between py-gutter z-40">
+    <div>
+      <!-- Logo -->
+      <div class="px-container-padding mb-8">
+        <div class="font-headline-md text-headline-md font-bold text-primary">Ongay Salón</div>
+        <div class="text-secondary text-sm mt-1">Administración Premium</div>
+      </div>
+
+      <!-- Navegación -->
+      <ul class="flex flex-col">
+        {% set nav_items = [
+          ('autenticacion.vista_panel_admin',       'dashboard',      'Panel'),
+          ('autenticacion.vista_admin_agenda',      'calendar_month', 'Agenda'),
+          ('autenticacion.vista_admin_clientes',    'group',          'Clientes'),
+          ('autenticacion.vista_admin_servicios',   'spa',            'Servicios'),
+          ('autenticacion.vista_admin_estilistas',  'face',           'Estilistas'),
+          ('autenticacion.vista_admin_estadisticas','bar_chart',      'Estadísticas'),
+          ('autenticacion.vista_admin_reportes',    'summarize',      'Reportes'),
+        ] %}
+        {% for endpoint, icon, label in nav_items %}
+        <li>
+          <a href="{{ url_for(endpoint) }}"
+             class="flex items-center gap-3 px-container-padding py-4 text-secondary hover:bg-surface-container-high hover:text-primary transition-colors duration-200
+                    {% if request.endpoint == endpoint %}text-primary font-bold border-r-2 border-primary bg-surface-container-high{% endif %}">
+            <span class="material-symbols-outlined {% if request.endpoint == endpoint %}icon-fill{% endif %}">{{ icon }}</span>
+            <span>{{ label }}</span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <!-- Pie del sidebar -->
+    <div class="mt-auto">
+      <button id="btn-cerrar-sesion"
+              class="flex items-center gap-3 w-full px-container-padding py-4 text-secondary hover:bg-surface-container-high hover:text-error transition-colors duration-200">
+        <span class="material-symbols-outlined">logout</span>
+        <span>Cerrar sesión</span>
+      </button>
+      <div class="px-container-padding pt-4 mt-2 border-t border-surface-container-highest flex items-center gap-3">
+        <div class="w-9 h-9 rounded-full bg-primary-container flex items-center justify-center text-on-primary flex-shrink-0">
+          <span class="material-symbols-outlined text-sm">admin_panel_settings</span>
+        </div>
+        <div class="overflow-hidden">
+          <div class="text-on-surface text-sm font-semibold truncate">{{ usuario.nombre if usuario else 'Admin' }}</div>
+          <div class="text-primary text-xs">Administrador</div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ─────────── ÁREA PRINCIPAL ─────────── -->
+  <div class="flex-1 ml-[260px] flex flex-col min-h-screen">
+
+    <!-- Top Bar -->
+    <header class="bg-background border-b border-surface-container-highest flex justify-between items-center px-container-padding h-[72px] sticky top-0 z-30">
+      <h1 class="font-headline-lg text-headline-lg font-bold text-primary tracking-tight">
+        {% block titulo_pagina %}Panel de Administración{% endblock %}
+      </h1>
+      <div class="flex items-center gap-4">
+        {% block acciones_header %}{% endblock %}
+        <div class="w-9 h-9 rounded-full bg-primary-container flex items-center justify-center text-on-primary">
+          <span class="material-symbols-outlined text-sm">admin_panel_settings</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Contenido de la página -->
+    <main class="flex-1 p-container-padding max-w-[1440px] w-full mx-auto">
+      {% block contenido %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+<!-- Modal genérico reutilizable -->
+<div id="modal-generico" class="fixed inset-0 z-[100] hidden items-center justify-center p-4">
+  <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" id="modal-backdrop"></div>
+  <div class="relative bg-surface-container-high border border-surface-container-highest rounded-xl w-full max-w-lg shadow-2xl p-6" id="modal-cuerpo">
+    <div class="flex justify-between items-start mb-4">
+      <h3 class="font-headline-md text-headline-md text-on-surface" id="modal-titulo">Título</h3>
+      <button id="modal-cerrar" class="text-secondary hover:text-on-surface transition-colors">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+    <div id="modal-contenido"></div>
+    <div class="flex gap-4 justify-end mt-6" id="modal-acciones"></div>
+  </div>
+</div>
+
+<script>
+  // Cerrar sesión
+  document.getElementById("btn-cerrar-sesion").addEventListener("click", async () => {
+    const { ok, data } = await apiFetch("/api/autenticacion/cerrar-sesion", { method: "POST" });
+    if (ok) window.location.href = data.redirigir || "/iniciar-sesion";
+    else mostrarToast(data.error || "Error al cerrar sesión.", "error");
+  });
+
+  // Helper para abrir/cerrar modal genérico
+  function abrirModal(titulo, contenidoHTML, acciones = []) {
+    const modal = document.getElementById("modal-generico");
+    document.getElementById("modal-titulo").textContent = titulo;
+    document.getElementById("modal-contenido").innerHTML = contenidoHTML;
+    const contenedorAcciones = document.getElementById("modal-acciones");
+    contenedorAcciones.innerHTML = "";
+    acciones.forEach(a => {
+      const btn = document.createElement("button");
+      btn.className = a.clase || "px-5 py-2 bg-primary-container text-on-primary rounded font-headline-sm text-sm hover:bg-primary transition-colors";
+      btn.textContent = a.texto;
+      btn.onclick = a.accion;
+      contenedorAcciones.appendChild(btn);
+    });
+    modal.classList.remove("hidden");
+    modal.classList.add("flex");
+  }
+
+  function cerrarModal() {
+    const modal = document.getElementById("modal-generico");
+    modal.classList.add("hidden");
+    modal.classList.remove("flex");
+  }
+
+  document.getElementById("modal-cerrar").addEventListener("click", cerrarModal);
+  document.getElementById("modal-backdrop").addEventListener("click", cerrarModal);
+</script>
+{% endblock %}

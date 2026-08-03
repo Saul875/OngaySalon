@@ -1,0 +1,155 @@
+{% extends "base_admin.html" %}
+{% block titulo %}Panel Admin — Ongay Salón{% endblock %}
+{% block titulo_pagina %}Panel de Administración{% endblock %}
+
+{% block acciones_header %}
+<a href="{{ url_for('autenticacion.vista_admin_agenda') }}" class="bg-primary-container text-on-primary font-bold px-4 py-2 rounded text-sm hover:bg-primary transition-colors flex items-center gap-2">
+  <span class="material-symbols-outlined text-base">calendar_month</span>
+  Ver Agenda
+</a>
+{% endblock %}
+
+{% block contenido %}
+<!-- Tarjetas Resumen -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-card-gap mb-8">
+  <div class="bg-surface-container-low border border-surface-container-highest rounded-lg p-6 flex items-center justify-between">
+    <div>
+      <div class="font-label-caps text-secondary uppercase mb-1">Citas de hoy</div>
+      <div class="font-headline-lg text-on-surface" id="stat-hoy">0</div>
+    </div>
+    <div class="w-10 h-10 rounded-full bg-surface-container-highest flex items-center justify-center text-primary">
+      <span class="material-symbols-outlined">today</span>
+    </div>
+  </div>
+
+  <div class="bg-surface-container-low border border-surface-container-highest rounded-lg p-6 flex items-center justify-between">
+    <div>
+      <div class="font-label-caps text-secondary uppercase mb-1">Citas pendientes</div>
+      <div class="font-headline-lg text-primary-container" id="stat-pendientes">0</div>
+    </div>
+    <div class="w-10 h-10 rounded-full bg-surface-container-highest flex items-center justify-center text-primary-container">
+      <span class="material-symbols-outlined">pending_actions</span>
+    </div>
+  </div>
+
+  <div class="bg-surface-container-low border border-surface-container-highest rounded-lg p-6 flex items-center justify-between">
+    <div>
+      <div class="font-label-caps text-secondary uppercase mb-1">Clientes registrados</div>
+      <div class="font-headline-lg text-on-surface" id="stat-clientes">0</div>
+    </div>
+    <div class="w-10 h-10 rounded-full bg-surface-container-highest flex items-center justify-center text-secondary">
+      <span class="material-symbols-outlined">group</span>
+    </div>
+  </div>
+
+  <div class="bg-surface-container-low border border-surface-container-highest rounded-lg p-6 flex items-center justify-between">
+    <div>
+      <div class="font-label-caps text-secondary uppercase mb-1">Ingresos del mes</div>
+      <div class="font-headline-lg text-primary" id="stat-ingresos">$0</div>
+    </div>
+    <div class="w-10 h-10 rounded-full bg-surface-container-highest flex items-center justify-center text-primary">
+      <span class="material-symbols-outlined">payments</span>
+    </div>
+  </div>
+</div>
+
+<!-- Tabla Próximas Citas -->
+<section>
+  <div class="flex justify-between items-center mb-4">
+    <h3 class="font-headline-sm text-on-surface">Próximas Citas</h3>
+    <a href="{{ url_for('autenticacion.vista_admin_agenda') }}" class="text-primary-container hover:text-primary text-sm flex items-center gap-1">
+      Ir a la agenda <span class="material-symbols-outlined text-base">arrow_forward</span>
+    </a>
+  </div>
+
+  <div class="bg-surface-container-low border border-surface-container-highest rounded-lg overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead class="bg-surface-container-highest border-b border-surface-container-highest">
+          <tr>
+            <th class="font-table-header text-secondary uppercase px-6 py-4">Fecha / Hora</th>
+            <th class="font-table-header text-secondary uppercase px-6 py-4">Cliente</th>
+            <th class="font-table-header text-secondary uppercase px-6 py-4">Servicio</th>
+            <th class="font-table-header text-secondary uppercase px-6 py-4">Estilista</th>
+            <th class="font-table-header text-secondary uppercase px-6 py-4">Estado</th>
+            <th class="font-table-header text-secondary uppercase px-6 py-4 text-right">Acción</th>
+          </tr>
+        </thead>
+        <tbody id="tabla-proximas" class="divide-y divide-surface-container-highest font-body-md">
+          <tr><td colspan="6" class="px-6 py-8 text-center text-secondary">Cargando...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const ESTADO_BADGE = {
+  pendiente:  "bg-surface-container-highest text-secondary border-surface-container-highest",
+  confirmada: "bg-primary-container/20 text-primary-container border-primary-container/30",
+  atendida:   "bg-surface-container-highest text-secondary border-surface-container-highest",
+  cancelada:  "bg-error-container/20 text-error border-error/30",
+};
+
+async function initAdminPanel() {
+  const reqEst = await apiFetch("/api/estadisticas?periodo=mes");
+  if (reqEst.ok) {
+    const res = reqEst.data.resumen;
+    document.getElementById("stat-hoy").textContent = res.citas_hoy;
+    document.getElementById("stat-pendientes").textContent = res.pendientes;
+    document.getElementById("stat-clientes").textContent = res.clientes_registrados;
+    document.getElementById("stat-ingresos").textContent = `$${res.ingresos.toLocaleString('es-MX')}`;
+  }
+
+  const reqCitas = await apiFetch("/api/citas");
+  if (reqCitas.ok) {
+    const ahora = new Date();
+    const proximas = reqCitas.data
+      .filter(c => new Date(c.fecha_hora) >= ahora && ['pendiente', 'confirmada'].includes(c.estado))
+      .sort((a,b) => new Date(a.fecha_hora) - new Date(b.fecha_hora))
+      .slice(0, 10);
+
+    const tbody = document.getElementById("tabla-proximas");
+    if (!proximas.length) {
+      tbody.innerHTML = `<tr><td colspan="6" class="px-6 py-8 text-center text-secondary">No hay citas próximas programadas.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = proximas.map(c => `
+      <tr class="hover:bg-surface-container-high transition-colors h-[56px]">
+        <td class="px-6 py-3 text-on-surface whitespace-nowrap">${new Date(c.fecha_hora).toLocaleDateString('es-MX', {day:'2-digit', month:'short'})} - ${new Date(c.fecha_hora).toLocaleTimeString('es-MX', {hour:'2-digit', minute:'2-digit'})}</td>
+        <td class="px-6 py-3 text-on-surface font-semibold">${c.cliente_nombre || '—'}</td>
+        <td class="px-6 py-3 text-secondary">${c.servicio_nombre}</td>
+        <td class="px-6 py-3 text-secondary">${c.estilista_nombre}</td>
+        <td class="px-6 py-3">
+          <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold border ${ESTADO_BADGE[c.estado]}">
+            ${c.estado.toUpperCase()}
+          </span>
+        </td>
+        <td class="px-6 py-3 text-right">
+          <button onclick="cambiarEstado(${c.id}, 'confirmada')" class="text-xs bg-primary-container text-on-primary px-2.5 py-1 rounded hover:bg-primary mr-1" ${c.estado === 'confirmada' ? 'disabled hidden' : ''}>Confirmar</button>
+          <button onclick="cambiarEstado(${c.id}, 'atendida')" class="text-xs bg-surface-container-highest text-primary px-2.5 py-1 rounded hover:bg-surface-container-high">Atendida</button>
+        </td>
+      </tr>
+    `).join("");
+  }
+}
+
+async function cambiarEstado(id, estado) {
+  const { ok, data } = await apiFetch(`/api/citas/${id}/estado`, {
+    method: "PATCH",
+    body: { estado }
+  });
+  if (ok) {
+    mostrarToast(`Cita marcada como ${estado}.`, "exito");
+    initAdminPanel();
+  } else {
+    mostrarToast(data.error || "Error al actualizar estado.", "error");
+  }
+}
+
+initAdminPanel();
+</script>
+{% endblock %}

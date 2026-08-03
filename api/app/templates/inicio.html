@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block titulo %}Ongay Salón — Belleza y Estilo Premium{% endblock %}
+
+{% block body %}
+<div class="min-h-screen bg-background text-on-surface">
+
+  <!-- ─── HERO ─── -->
+  <header class="relative overflow-hidden border-b border-surface-container-highest">
+    <div class="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-primary-container/10 pointer-events-none"></div>
+    <div class="max-w-[1200px] mx-auto px-container-padding py-5 flex justify-between items-center relative z-10">
+      <div class="font-headline-md text-headline-md font-bold text-primary">Ongay Salón</div>
+      <nav class="flex items-center gap-6">
+        <a href="#servicios" class="text-secondary hover:text-primary transition-colors font-body-md text-body-md">Servicios</a>
+        <a href="{{ url_for('autenticacion.vista_registro') }}"
+           class="text-secondary hover:text-primary transition-colors font-body-md text-body-md">Registrarse</a>
+        <a href="{{ url_for('autenticacion.vista_iniciar_sesion') }}"
+           class="bg-primary-container text-on-primary font-bold px-5 py-2 rounded hover:bg-primary transition-colors text-sm">
+          Iniciar sesión
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Hero principal -->
+  <section class="relative overflow-hidden">
+    <div class="absolute inset-0 bg-gradient-to-r from-background via-background/95 to-background/70 z-10"></div>
+    <div class="absolute inset-0 opacity-10" style="background: radial-gradient(ellipse 80% 50% at 50% 40%, #d4af37 0%, transparent 70%);"></div>
+    <div class="max-w-[1200px] mx-auto px-container-padding py-24 relative z-20">
+      <div class="max-w-2xl">
+        <span class="inline-block bg-surface-container-highest text-primary-container text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full mb-6">
+          Salón de Belleza Premium
+        </span>
+        <h1 class="font-headline-lg text-[52px] leading-[1.1] font-bold text-on-surface mb-6 tracking-tight">
+          Tu belleza,<br>
+          <span class="text-primary">nuestra pasión</span>
+        </h1>
+        <p class="font-body-lg text-body-lg text-secondary mb-10 max-w-xl leading-relaxed">
+          Experimenta la excelencia en servicios de belleza con nuestros estilistas expertos.
+          Agenda tu cita hoy y transforma tu imagen.
+        </p>
+        <div class="flex gap-4">
+          <a href="{{ url_for('autenticacion.vista_registro') }}"
+             class="bg-primary-container text-on-primary font-bold px-8 py-3 rounded hover:bg-primary transition-colors font-headline-sm flex items-center gap-2">
+            <span class="material-symbols-outlined">calendar_add_on</span>
+            Agendar cita
+          </a>
+          <a href="{{ url_for('autenticacion.vista_iniciar_sesion') }}"
+             class="border border-primary-container text-primary-container font-bold px-8 py-3 rounded hover:bg-primary-container hover:text-on-primary transition-colors font-headline-sm flex items-center gap-2">
+            <span class="material-symbols-outlined">login</span>
+            Iniciar sesión
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── SERVICIOS DESTACADOS ─── -->
+  <section class="py-20 max-w-[1200px] mx-auto px-container-padding" id="servicios">
+    <div class="mb-12 text-center">
+      <span class="text-primary-container text-xs font-bold uppercase tracking-widest">Nuestros servicios</span>
+      <h2 class="font-headline-lg text-headline-lg text-on-surface mt-2 mb-4">Experiencias de belleza únicas</h2>
+      <p class="text-secondary font-body-lg text-body-lg max-w-xl mx-auto">
+        Cada servicio está diseñado para realzar tu belleza natural con técnicas y productos de la más alta calidad.
+      </p>
+    </div>
+
+    <div id="grid-servicios" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-card-gap">
+      <!-- Los servicios se cargan dinámicamente -->
+      <div class="col-span-full flex justify-center py-12">
+        <div class="w-8 h-8 border-2 border-primary-container border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── CTA ─── -->
+  <section class="py-16 bg-surface-container-low border-t border-b border-surface-container-highest">
+    <div class="max-w-[800px] mx-auto px-container-padding text-center">
+      <h2 class="font-headline-lg text-headline-lg text-on-surface mb-4">¿Lista para transformarte?</h2>
+      <p class="text-secondary font-body-lg mb-8">Crea tu cuenta y agenda tu primera cita en minutos.</p>
+      <a href="{{ url_for('autenticacion.vista_registro') }}"
+         class="bg-primary-container text-on-primary font-bold px-10 py-4 rounded hover:bg-primary transition-colors font-headline-sm inline-flex items-center gap-2">
+        <span class="material-symbols-outlined">spa</span>
+        Comenzar ahora
+      </a>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="py-8 text-center border-t border-surface-container-highest">
+    <div class="text-secondary font-body-md text-body-md">
+      © 2024 Ongay Salón · Administración Premium de Belleza
+    </div>
+  </footer>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const ICONOS_SERVICIO = {
+  "corte": "content_cut",
+  "color": "palette",
+  "keratina": "water_drop",
+  "manicura": "spa",
+  "pedicura": "self_care",
+  "facial": "face_retouching_natural",
+};
+
+function iconoServicio(nombre) {
+  const n = nombre.toLowerCase();
+  for (const [clave, icono] of Object.entries(ICONOS_SERVICIO)) {
+    if (n.includes(clave)) return icono;
+  }
+  return "spa";
+}
+
+async function cargarServicios() {
+  const { ok, data } = await apiFetch("/api/servicios?activos=true");
+  const grid = document.getElementById("grid-servicios");
+
+  if (!ok || !data.length) {
+    grid.innerHTML = `<div class="col-span-full text-center py-12 text-secondary">No hay servicios disponibles.</div>`;
+    return;
+  }
+
+  grid.innerHTML = data.slice(0, 6).map(s => `
+    <div class="bg-surface-container-low border border-surface-container-highest rounded-lg p-6
+                flex flex-col hover:border-primary-container/40 transition-all duration-300 group
+                hover:shadow-lg hover:shadow-primary/5">
+      <div class="flex justify-between items-start mb-4">
+        <div class="p-3 bg-surface-container rounded-full text-primary-container group-hover:bg-surface-container-high transition-colors">
+          <span class="material-symbols-outlined">${iconoServicio(s.nombre)}</span>
+        </div>
+        <span class="font-headline-md text-headline-md text-on-surface">$${s.precio.toLocaleString('es-MX')}</span>
+      </div>
+      <h3 class="font-headline-sm text-headline-sm text-on-surface mb-2">${s.nombre}</h3>
+      <p class="font-body-md text-body-md text-secondary mb-4 flex-1 leading-relaxed">${s.descripcion || ''}</p>
+      <div class="flex items-center gap-2 text-secondary font-body-md text-body-md mb-5
+                  bg-surface-container w-fit px-3 py-1 rounded-full border border-surface-container-highest">
+        <span class="material-symbols-outlined text-base">schedule</span>
+        ${s.duracion_minutos} min
+      </div>
+      <a href="{{ url_for('autenticacion.vista_registro') }}"
+         class="w-full py-3 rounded border border-primary-container text-primary-container text-center font-headline-sm text-sm
+                hover:bg-primary-container hover:text-on-primary transition-colors block">
+        Agendar
+      </a>
+    </div>
+  `).join("");
+}
+
+cargarServicios();
+</script>
+{% endblock %}

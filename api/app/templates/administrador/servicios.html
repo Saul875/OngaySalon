@@ -1,0 +1,172 @@
+{% extends "base_admin.html" %}
+{% block titulo %}Servicios — Ongay Salón{% endblock %}
+{% block titulo_pagina %}Gestión de Servicios{% endblock %}
+
+{% block acciones_header %}
+<button id="btn-nuevo-servicio" class="bg-primary-container text-on-primary font-bold px-4 py-2 rounded text-sm hover:bg-primary transition-colors flex items-center gap-2">
+  <span class="material-symbols-outlined text-base">add</span>
+  Nuevo Servicio
+</button>
+{% endblock %}
+
+{% block contenido %}
+<!-- Tabla -->
+<section class="bg-surface-container-low border border-surface-container-highest rounded-lg overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="w-full text-left border-collapse">
+      <thead class="bg-surface-container-highest border-b border-surface-container-highest">
+        <tr>
+          <th class="font-table-header text-secondary uppercase px-6 py-4">Nombre</th>
+          <th class="font-table-header text-secondary uppercase px-6 py-4">Descripción</th>
+          <th class="font-table-header text-secondary uppercase px-6 py-4">Duración</th>
+          <th class="font-table-header text-secondary uppercase px-6 py-4">Precio</th>
+          <th class="font-table-header text-secondary uppercase px-6 py-4">Estado</th>
+          <th class="font-table-header text-secondary uppercase px-6 py-4 text-right">Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="tabla-servicios" class="divide-y divide-surface-container-highest font-body-md">
+        <tr><td colspan="6" class="px-6 py-8 text-center text-secondary">Cargando servicios...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function cargarServiciosAdmin() {
+  const { ok, data } = await apiFetch("/api/servicios");
+  const tbody = document.getElementById("tabla-servicios");
+
+  if(!ok || !data.length) {
+    tbody.innerHTML = `<tr><td colspan="6" class="px-6 py-8 text-center text-secondary">No hay servicios registrados.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = data.map(s => `
+    <tr class="hover:bg-surface-container-high transition-colors h-[56px] ${!s.activo ? 'opacity-60' : ''}">
+      <td class="px-6 py-3 text-on-surface font-semibold">${s.nombre}</td>
+      <td class="px-6 py-3 text-secondary text-sm max-w-xs truncate">${s.descripcion || '—'}</td>
+      <td class="px-6 py-3 text-secondary">${s.duracion_minutos} min</td>
+      <td class="px-6 py-3 text-on-surface font-semibold">$${s.precio.toLocaleString('es-MX')} MXN</td>
+      <td class="px-6 py-3">
+        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold ${s.activo ? 'bg-primary-container/20 text-primary-container border border-primary-container/30' : 'bg-surface-container-highest text-secondary'}">
+          ${s.activo ? 'Activo' : 'Inactivo'}
+        </span>
+      </td>
+      <td class="px-6 py-3 text-right whitespace-nowrap">
+        <button onclick="toggleEstadoServicio(${s.id}, ${s.activo})" class="text-xs px-2.5 py-1 rounded border border-surface-container-highest hover:bg-surface-container-high text-secondary mr-1">
+          ${s.activo ? 'Desactivar' : 'Activar'}
+        </button>
+        <button onclick="editarServicio(${s.id}, '${s.nombre}', '${s.descripcion||''}', ${s.duracion_minutos}, ${s.precio})" class="text-secondary hover:text-primary p-1"><span class="material-symbols-outlined text-base">edit</span></button>
+      </td>
+    </tr>
+  `).join("");
+}
+
+async function toggleEstadoServicio(id, activoActual) {
+  const { ok } = await apiFetch(`/api/servicios/${id}/estado`, {
+    method: "PATCH",
+    body: { activo: !activoActual }
+  });
+  if(ok) {
+    mostrarToast("Estado del servicio actualizado.", "exito");
+    cargarServiciosAdmin();
+  }
+}
+
+document.getElementById("btn-nuevo-servicio").onclick = () => {
+  const html = `
+    <form class="space-y-4">
+      <div>
+        <label class="block text-xs font-label-caps text-secondary uppercase mb-1">Nombre del Servicio</label>
+        <input type="text" id="srv-nombre" required class="w-full bg-surface-container border border-surface-container-highest rounded text-on-surface p-2 text-sm custom-focus">
+      </div>
+      <div>
+        <label class="block text-xs font-label-caps text-secondary uppercase mb-1">Descripción</label>
+        <textarea id="srv-desc" rows="2" class="w-full bg-surface-container border border-surface-container-highest rounded text-on-surface p-2 text-sm custom-focus resize-none"></textarea>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-label-caps text-secondary uppercase mb-1">Duración (minutos)</label>
+          <input type="number" id="srv-duracion" value="60" required class="w-full bg-surface-container border border-surface-container-highest rounded text-on-surface p-2 text-sm custom-focus">
+        </div>
+        <div>
+          <label class="block text-xs font-label-caps text-secondary uppercase mb-1">Precio ($ MXN)</label>
+          <input type="number" step="0.01" id="srv-precio" required class="w-full bg-surface-container border border-surface-container-highest rounded text-on-surface p-2 text-sm custom-focus">
+        </div>
+      </div>
+    </form>
+  `;
+  abrirModal("Nuevo Servicio", html, [
+    { texto: "Cancelar", clase: "px-4 py-2 text-secondary hover:text-on-surface text-sm", accion: cerrarModal },
+    { texto: "Guardar Servicio", clase: "px-5 py-2 bg-primary-container text-on-primary font-bold rounded text-sm hover:bg-primary", accion: async () => {
+        const res = await apiFetch("/api/servicios", {
+          method: "POST",
+          body: {
+            nombre: document.getElementById("srv-nombre").value,
+            descripcion: document.getElementById("srv-desc").value,
+            duracion_minutos: document.getElementById("srv-duracion").value,
+            precio: document.getElementById("srv-precio").value
+          }
+        });
+        if(res.ok) {
+          mostrarToast("Servicio creado.", "exito");
+          cerrarModal();
+          cargarServiciosAdmin();
+        } else {
+          mostrarToast(res.data.error || "Error al crear.", "error");
+        }
+    }}
+  ]);
+};
+
+function editarServicio(id, nombre, desc, duracion, precio) {
+  const html = `
+    <form class="space-y-4">
+      <div>
+        <label class="block text-xs font-label-caps text-secondary uppercase mb-1">Nombre del Servicio</label>
+        <input type="text" id="srv-nombre" value="${nombre}" required class="w-full bg-surface-container border border-surface-container-highest rounded text-on-surface p-2 text-sm custom-focus">
+      </div>
+      <div>
+        <label class="block text-xs font-label-caps text-secondary uppercase mb-1">Descripción</label>
+        <textarea id="srv-desc" rows="2" class="w-full bg-surface-container border border-surface-container-highest rounded text-on-surface p-2 text-sm custom-focus resize-none">${desc}</textarea>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-label-caps text-secondary uppercase mb-1">Duración (minutos)</label>
+          <input type="number" id="srv-duracion" value="${duracion}" required class="w-full bg-surface-container border border-surface-container-highest rounded text-on-surface p-2 text-sm custom-focus">
+        </div>
+        <div>
+          <label class="block text-xs font-label-caps text-secondary uppercase mb-1">Precio ($ MXN)</label>
+          <input type="number" step="0.01" id="srv-precio" value="${precio}" required class="w-full bg-surface-container border border-surface-container-highest rounded text-on-surface p-2 text-sm custom-focus">
+        </div>
+      </div>
+    </form>
+  `;
+  abrirModal("Editar Servicio", html, [
+    { texto: "Cancelar", clase: "px-4 py-2 text-secondary hover:text-on-surface text-sm", accion: cerrarModal },
+    { texto: "Guardar Cambios", clase: "px-5 py-2 bg-primary-container text-on-primary font-bold rounded text-sm hover:bg-primary", accion: async () => {
+        const res = await apiFetch(`/api/servicios/${id}`, {
+          method: "PUT",
+          body: {
+            nombre: document.getElementById("srv-nombre").value,
+            descripcion: document.getElementById("srv-desc").value,
+            duracion_minutos: document.getElementById("srv-duracion").value,
+            precio: document.getElementById("srv-precio").value
+          }
+        });
+        if(res.ok) {
+          mostrarToast("Servicio actualizado.", "exito");
+          cerrarModal();
+          cargarServiciosAdmin();
+        } else {
+          mostrarToast(res.data.error || "Error al actualizar.", "error");
+        }
+    }}
+  ]);
+}
+
+cargarServiciosAdmin();
+</script>
+{% endblock %}

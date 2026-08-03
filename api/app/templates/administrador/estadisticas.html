@@ -1,0 +1,176 @@
+{% extends "base_admin.html" %}
+{% block titulo %}Estadísticas — Ongay Salón{% endblock %}
+{% block titulo_pagina %}Estadísticas del Salón{% endblock %}
+
+{% block head_extra %}
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block contenido %}
+<!-- Filtros de periodo -->
+<section class="bg-surface-container-low border border-surface-container-highest rounded-lg p-6 mb-8">
+  <div class="flex flex-wrap gap-4 items-center justify-between">
+    <div class="flex gap-2">
+      <button onclick="cambiarPeriodo('semana')" id="btn-semana" class="btn-periodo px-4 py-2 rounded text-sm bg-surface-container-highest text-secondary hover:text-on-surface">Semana</button>
+      <button onclick="cambiarPeriodo('mes')" id="btn-mes" class="btn-periodo px-4 py-2 rounded text-sm bg-primary-container text-on-primary font-bold">Mes</button>
+      <button onclick="cambiarPeriodo('año')" id="btn-año" class="btn-periodo px-4 py-2 rounded text-sm bg-surface-container-highest text-secondary hover:text-on-surface">Año</button>
+    </div>
+    <div class="flex gap-2 items-center">
+      <input type="date" id="stat-fecha-ini" class="bg-surface-container border border-surface-container-highest rounded text-on-surface p-2 text-xs">
+      <span class="text-secondary text-xs">a</span>
+      <input type="date" id="stat-fecha-fin" class="bg-surface-container border border-surface-container-highest rounded text-on-surface p-2 text-xs">
+      <button id="btn-custom" class="bg-surface-container-highest text-secondary hover:text-on-surface px-3 py-2 rounded text-xs">Aplicar Rango</button>
+    </div>
+  </div>
+</section>
+
+<!-- Tarjetas Resumen -->
+<div class="grid grid-cols-1 md:grid-cols-4 gap-card-gap mb-8">
+  <div class="bg-surface-container-low border border-surface-container-highest rounded-lg p-6">
+    <p class="font-label-caps text-secondary uppercase mb-1">Total de Citas</p>
+    <p class="font-headline-lg text-on-surface" id="stat-total">0</p>
+  </div>
+  <div class="bg-surface-container-low border border-surface-container-highest rounded-lg p-6">
+    <p class="font-label-caps text-secondary uppercase mb-1">Atendidas</p>
+    <p class="font-headline-lg text-primary-container" id="stat-atendidas">0</p>
+  </div>
+  <div class="bg-surface-container-low border border-surface-container-highest rounded-lg p-6">
+    <p class="font-label-caps text-secondary uppercase mb-1">Canceladas</p>
+    <p class="font-headline-lg text-error" id="stat-canceladas">0</p>
+  </div>
+  <div class="bg-surface-container-low border border-surface-container-highest rounded-lg p-6">
+    <p class="font-label-caps text-secondary uppercase mb-1">Ingresos Generados</p>
+    <p class="font-headline-lg text-primary" id="stat-ingresos">$0</p>
+  </div>
+</div>
+
+<!-- Gráficas -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-card-gap mb-8">
+  <div class="bg-surface-container-low border border-surface-container-highest rounded-lg p-6">
+    <h3 class="font-headline-sm text-on-surface mb-4">Citas por Día</h3>
+    <div class="h-64"><canvas id="chart-citas-dia"></canvas></div>
+  </div>
+  <div class="bg-surface-container-low border border-surface-container-highest rounded-lg p-6">
+    <h3 class="font-headline-sm text-on-surface mb-4">Servicios Más Solicitados</h3>
+    <div class="h-64"><canvas id="chart-servicios"></canvas></div>
+  </div>
+</div>
+
+<!-- Tabla desempeño estilistas -->
+<section class="bg-surface-container-low border border-surface-container-highest rounded-lg overflow-hidden">
+  <div class="px-6 py-4 border-b border-surface-container-highest"><h3 class="font-headline-sm text-on-surface">Desempeño de Estilistas</h3></div>
+  <table class="w-full text-left border-collapse">
+    <thead class="bg-surface-container-highest border-b border-surface-container-highest">
+      <tr>
+        <th class="px-6 py-4 font-table-header text-secondary uppercase">Estilista</th>
+        <th class="px-6 py-4 font-table-header text-secondary uppercase text-center">Citas Atendidas</th>
+        <th class="px-6 py-4 font-table-header text-secondary uppercase text-right">Ingresos Generados</th>
+      </tr>
+    </thead>
+    <tbody id="tabla-estilistas-perf" class="divide-y divide-surface-container-highest font-body-md">
+      <tr><td colspan="3" class="px-6 py-8 text-center text-secondary">Cargando datos...</td></tr>
+    </tbody>
+  </table>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let periodoActual = "mes";
+let chartDia = null;
+let chartServicios = null;
+
+async function cargarEstadisticas(query = "?periodo=mes") {
+  const { ok, data } = await apiFetch(`/api/estadisticas${query}`);
+  if (!ok) return;
+
+  const res = data.resumen;
+  document.getElementById("stat-total").textContent = res.total_citas;
+  document.getElementById("stat-atendidas").textContent = res.atendidas;
+  document.getElementById("stat-canceladas").textContent = res.canceladas;
+  document.getElementById("stat-ingresos").textContent = `$${res.ingresos.toLocaleString('es-MX')}`;
+
+  // Gráfica Días
+  const ctxDia = document.getElementById("chart-citas-dia").getContext("2d");
+  if (chartDia) chartDia.destroy();
+  chartDia = new Chart(ctxDia, {
+    type: "line",
+    data: {
+      labels: data.grafica_dias.map(d => d.fecha),
+      datasets: [{
+        label: "Citas",
+        data: data.grafica_dias.map(d => d.total),
+        borderColor: "#d4af37",
+        backgroundColor: "rgba(212, 175, 55, 0.1)",
+        fill: true,
+        tension: 0.3
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color: "#2a2a2a" }, ticks: { color: "#c8c6c5" } },
+        y: { grid: { color: "#2a2a2a" }, ticks: { color: "#c8c6c5" }, beginAtZero: true }
+      }
+    }
+  });
+
+  // Gráfica Servicios
+  const ctxSrv = document.getElementById("chart-servicios").getContext("2d");
+  if (chartServicios) chartServicios.destroy();
+  chartServicios = new Chart(ctxSrv, {
+    type: "doughnut",
+    data: {
+      labels: data.grafica_servicios.map(s => s.nombre),
+      datasets: [{
+        data: data.grafica_servicios.map(s => s.total),
+        backgroundColor: ["#d4af37", "#f2ca50", "#c8c6c5", "#474746", "#353534", "#ffe088"]
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { position: "bottom", labels: { color: "#e5e2e1" } } }
+    }
+  });
+
+  // Tabla Estilistas
+  const tbody = document.getElementById("tabla-estilistas-perf");
+  if (!data.tabla_estilistas.length) {
+    tbody.innerHTML = `<tr><td colspan="3" class="px-6 py-6 text-center text-secondary">Sin registros en este periodo.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = data.tabla_estilistas.map(e => `
+    <tr class="hover:bg-surface-container-high transition-colors h-[56px]">
+      <td class="px-6 py-3 text-on-surface font-semibold">${e.nombre}</td>
+      <td class="px-6 py-3 text-center text-primary-container font-bold">${e.citas_atendidas}</td>
+      <td class="px-6 py-3 text-right text-primary font-semibold">$${e.ingresos.toLocaleString('es-MX')} MXN</td>
+    </tr>
+  `).join("");
+}
+
+function cambiarPeriodo(p) {
+  periodoActual = p;
+  document.querySelectorAll(".btn-periodo").forEach(b => {
+    b.className = "btn-periodo px-4 py-2 rounded text-sm bg-surface-container-highest text-secondary hover:text-on-surface";
+  });
+  document.getElementById(`btn-${p}`).className = "btn-periodo px-4 py-2 rounded text-sm bg-primary-container text-on-primary font-bold";
+  cargarEstadisticas(`?periodo=${p}`);
+}
+
+document.getElementById("btn-custom").onclick = () => {
+  const ini = document.getElementById("stat-fecha-ini").value;
+  const fin = document.getElementById("stat-fecha-fin").value;
+  if(ini && fin) {
+    cargarEstadisticas(`?periodo=personalizado&fecha_inicio=${ini}&fecha_fin=${fin}`);
+  } else {
+    mostrarToast("Selecciona ambas fechas", "error");
+  }
+};
+
+cargarEstadisticas();
+</script>
+{% endblock %}

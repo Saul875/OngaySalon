@@ -1,0 +1,166 @@
+{% extends "base_admin.html" %}
+{% block titulo %}Estilistas — Ongay Salón{% endblock %}
+{% block titulo_pagina %}Gestión de Estilistas{% endblock %}
+
+{% block acciones_header %}
+<button id="btn-nuevo-estilista" class="bg-primary-container text-on-primary font-bold px-4 py-2 rounded text-sm hover:bg-primary transition-colors flex items-center gap-2">
+  <span class="material-symbols-outlined text-base">person_add</span>
+  Nuevo Estilista
+</button>
+{% endblock %}
+
+{% block contenido %}
+<!-- Tabla -->
+<section class="bg-surface-container-low border border-surface-container-highest rounded-lg overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="w-full text-left border-collapse">
+      <thead class="bg-surface-container-highest border-b border-surface-container-highest">
+        <tr>
+          <th class="font-table-header text-secondary uppercase px-6 py-4">Nombre</th>
+          <th class="font-table-header text-secondary uppercase px-6 py-4">Especialidad</th>
+          <th class="font-table-header text-secondary uppercase px-6 py-4">Horario</th>
+          <th class="font-table-header text-secondary uppercase px-6 py-4">Disponibilidad</th>
+          <th class="font-table-header text-secondary uppercase px-6 py-4 text-right">Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="tabla-estilistas" class="divide-y divide-surface-container-highest font-body-md">
+        <tr><td colspan="5" class="px-6 py-8 text-center text-secondary">Cargando estilistas...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function cargarEstilistasAdmin() {
+  const { ok, data } = await apiFetch("/api/estilistas");
+  const tbody = document.getElementById("tabla-estilistas");
+
+  if(!ok || !data.length) {
+    tbody.innerHTML = `<tr><td colspan="5" class="px-6 py-8 text-center text-secondary">No hay estilistas registrados.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = data.map(e => `
+    <tr class="hover:bg-surface-container-high transition-colors h-[56px] ${!e.disponible ? 'opacity-60' : ''}">
+      <td class="px-6 py-3 text-on-surface font-semibold">${e.nombre}</td>
+      <td class="px-6 py-3 text-secondary">${e.especialidad || '—'}</td>
+      <td class="px-6 py-3 text-secondary font-mono text-sm">${e.horario_inicio} - ${e.horario_fin}</td>
+      <td class="px-6 py-3">
+        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold ${e.disponible ? 'bg-primary-container/20 text-primary-container border border-primary-container/30' : 'bg-surface-container-highest text-secondary'}">
+          ${e.disponible ? 'Disponible' : 'No disponible'}
+        </span>
+      </td>
+      <td class="px-6 py-3 text-right">
+        <button onclick="editarEstilista(${e.id}, '${e.nombre}', '${e.especialidad||''}', '${e.horario_inicio}', '${e.horario_fin}', ${e.disponible})" class="text-secondary hover:text-primary p-1"><span class="material-symbols-outlined text-base">edit</span></button>
+      </td>
+    </tr>
+  `).join("");
+}
+
+document.getElementById("btn-nuevo-estilista").onclick = () => {
+  const html = `
+    <form class="space-y-4">
+      <div>
+        <label class="block text-xs font-label-caps text-secondary uppercase mb-1">Nombre Completo</label>
+        <input type="text" id="est-nombre" required class="w-full bg-surface-container border border-surface-container-highest rounded text-on-surface p-2 text-sm custom-focus">
+      </div>
+      <div>
+        <label class="block text-xs font-label-caps text-secondary uppercase mb-1">Especialidad</label>
+        <input type="text" id="est-esp" placeholder="Ej. Colorimetría, Cortes..." class="w-full bg-surface-container border border-surface-container-highest rounded text-on-surface p-2 text-sm custom-focus">
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-label-caps text-secondary uppercase mb-1">Horario Inicio</label>
+          <input type="time" id="est-inicio" value="09:00" required class="w-full bg-surface-container border border-surface-container-highest rounded text-on-surface p-2 text-sm custom-focus">
+        </div>
+        <div>
+          <label class="block text-xs font-label-caps text-secondary uppercase mb-1">Horario Fin</label>
+          <input type="time" id="est-fin" value="18:00" required class="w-full bg-surface-container border border-surface-container-highest rounded text-on-surface p-2 text-sm custom-focus">
+        </div>
+      </div>
+      <div class="flex items-center gap-2 pt-2">
+        <input type="checkbox" id="est-disp" checked class="rounded bg-surface-container border-surface-container-highest text-primary-container">
+        <label for="est-disp" class="text-sm text-on-surface cursor-pointer">Disponible para citas</label>
+      </div>
+    </form>
+  `;
+  abrirModal("Nuevo Estilista", html, [
+    { texto: "Cancelar", clase: "px-4 py-2 text-secondary hover:text-on-surface text-sm", accion: cerrarModal },
+    { texto: "Guardar", clase: "px-5 py-2 bg-primary-container text-on-primary font-bold rounded text-sm hover:bg-primary", accion: async () => {
+        const res = await apiFetch("/api/estilistas", {
+          method: "POST",
+          body: {
+            nombre: document.getElementById("est-nombre").value,
+            especialidad: document.getElementById("est-esp").value,
+            horario_inicio: document.getElementById("est-inicio").value,
+            horario_fin: document.getElementById("est-fin").value,
+            disponible: document.getElementById("est-disp").checked
+          }
+        });
+        if(res.ok) {
+          mostrarToast("Estilista guardado.", "exito");
+          cerrarModal();
+          cargarEstilistasAdmin();
+        } else {
+          mostrarToast(res.data.error || "Error al registrar.", "error");
+        }
+    }}
+  ]);
+};
+
+function editarEstilista(id, nombre, esp, inicio, fin, disponible) {
+  const html = `
+    <form class="space-y-4">
+      <div>
+        <label class="block text-xs font-label-caps text-secondary uppercase mb-1">Nombre Completo</label>
+        <input type="text" id="est-nombre" value="${nombre}" required class="w-full bg-surface-container border border-surface-container-highest rounded text-on-surface p-2 text-sm custom-focus">
+      </div>
+      <div>
+        <label class="block text-xs font-label-caps text-secondary uppercase mb-1">Especialidad</label>
+        <input type="text" id="est-esp" value="${esp}" class="w-full bg-surface-container border border-surface-container-highest rounded text-on-surface p-2 text-sm custom-focus">
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-label-caps text-secondary uppercase mb-1">Horario Inicio</label>
+          <input type="time" id="est-inicio" value="${inicio}" required class="w-full bg-surface-container border border-surface-container-highest rounded text-on-surface p-2 text-sm custom-focus">
+        </div>
+        <div>
+          <label class="block text-xs font-label-caps text-secondary uppercase mb-1">Horario Fin</label>
+          <input type="time" id="est-fin" value="${fin}" required class="w-full bg-surface-container border border-surface-container-highest rounded text-on-surface p-2 text-sm custom-focus">
+        </div>
+      </div>
+      <div class="flex items-center gap-2 pt-2">
+        <input type="checkbox" id="est-disp" ${disponible?'checked':''} class="rounded bg-surface-container border-surface-container-highest text-primary-container">
+        <label for="est-disp" class="text-sm text-on-surface cursor-pointer">Disponible para citas</label>
+      </div>
+    </form>
+  `;
+  abrirModal("Editar Estilista", html, [
+    { texto: "Cancelar", clase: "px-4 py-2 text-secondary hover:text-on-surface text-sm", accion: cerrarModal },
+    { texto: "Guardar Cambios", clase: "px-5 py-2 bg-primary-container text-on-primary font-bold rounded text-sm hover:bg-primary", accion: async () => {
+        const res = await apiFetch(`/api/estilistas/${id}`, {
+          method: "PUT",
+          body: {
+            nombre: document.getElementById("est-nombre").value,
+            especialidad: document.getElementById("est-esp").value,
+            horario_inicio: document.getElementById("est-inicio").value,
+            horario_fin: document.getElementById("est-fin").value,
+            disponible: document.getElementById("est-disp").checked
+          }
+        });
+        if(res.ok) {
+          mostrarToast("Estilista actualizado.", "exito");
+          cerrarModal();
+          cargarEstilistasAdmin();
+        } else {
+          mostrarToast(res.data.error || "Error al actualizar.", "error");
+        }
+    }}
+  ]);
+}
+
+cargarEstilistasAdmin();
+</script>
+{% endblock %}

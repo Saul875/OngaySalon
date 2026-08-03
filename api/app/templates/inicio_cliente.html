@@ -1,0 +1,224 @@
+{% extends "base_cliente.html" %}
+{% block titulo %}Mi Panel — Ongay Salón{% endblock %}
+{% block titulo_pagina %}Hola, {{ usuario.nombre.split()[0] if usuario else 'Cliente' }}{% endblock %}
+
+{% block contenido %}
+<!-- Bento Grid Principal -->
+<section class="mb-8 flex justify-between items-end">
+  <div>
+    <h2 class="font-headline-lg text-headline-lg text-on-surface">Hola, {{ usuario.nombre.split()[0] if usuario else 'Cliente' }}</h2>
+    <p class="text-secondary font-body-lg text-body-lg mt-1">Bienvenida a tu espacio personal.</p>
+  </div>
+  <a href="{{ url_for('autenticacion.vista_agendar_cita') }}"
+     class="bg-primary-container text-on-primary font-bold px-6 py-3 rounded hover:bg-primary transition-colors flex items-center gap-2">
+    <span class="material-symbols-outlined">add</span>
+    Agendar nueva cita
+  </a>
+</section>
+
+<!-- Grid tarjetas -->
+<div class="grid grid-cols-12 gap-card-gap mb-10">
+  <!-- Próxima cita highlight -->
+  <div class="col-span-12 lg:col-span-8 bg-surface-container-low border border-surface-container-highest rounded-lg p-6 relative overflow-hidden group hover:border-primary/30 transition-colors duration-300" id="card-proxima-cita">
+    <div class="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none"></div>
+    <div class="relative z-10 animate-pulse" id="proxima-skeleton">
+      <div class="h-4 bg-surface-container-highest rounded w-28 mb-4"></div>
+      <div class="h-7 bg-surface-container-highest rounded w-48 mb-6"></div>
+      <div class="h-px bg-surface-container-highest mb-4"></div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="h-12 bg-surface-container-highest rounded"></div>
+        <div class="h-12 bg-surface-container-highest rounded"></div>
+      </div>
+    </div>
+    <div class="relative z-10 hidden" id="proxima-cita">
+      <!-- Se carga dinámicamente -->
+    </div>
+    <div class="relative z-10 hidden" id="sin-proxima-cita">
+      <div class="flex flex-col items-center justify-center py-10 text-center">
+        <span class="material-symbols-outlined text-[48px] text-secondary mb-4">calendar_month</span>
+        <p class="font-body-lg text-body-lg text-secondary mb-4">No tienes citas próximas.</p>
+        <a href="{{ url_for('autenticacion.vista_agendar_cita') }}"
+           class="bg-primary-container text-on-primary font-bold px-5 py-2 rounded hover:bg-primary transition-colors text-sm">
+          Agendar ahora
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats column -->
+  <div class="col-span-12 lg:col-span-4 flex flex-col gap-card-gap">
+    <div class="bg-surface-container-low border border-surface-container-highest rounded-lg p-6 flex-1 flex items-center justify-between hover:border-primary/30 transition-colors">
+      <div>
+        <p class="font-label-caps text-label-caps text-secondary uppercase mb-1">Total de citas</p>
+        <p class="font-headline-md text-headline-md text-on-surface" id="stat-total">—</p>
+      </div>
+      <div class="w-10 h-10 rounded-full bg-surface-container-highest flex items-center justify-center text-secondary">
+        <span class="material-symbols-outlined">check_circle</span>
+      </div>
+    </div>
+    <div class="bg-surface-container-low border border-surface-container-highest rounded-lg p-6 flex-1 flex items-center justify-between hover:border-primary/30 transition-colors">
+      <div>
+        <p class="font-label-caps text-label-caps text-secondary uppercase mb-1">Próximas citas</p>
+        <p class="font-headline-md text-headline-md text-primary-container" id="stat-proximas">—</p>
+      </div>
+      <div class="w-10 h-10 rounded-full bg-surface-container-highest flex items-center justify-center text-primary-container">
+        <span class="material-symbols-outlined">upcoming</span>
+      </div>
+    </div>
+    <div class="bg-surface-container-low border border-surface-container-highest rounded-lg p-6 flex-1 flex items-center justify-between hover:border-primary/30 transition-colors">
+      <div>
+        <p class="font-label-caps text-label-caps text-secondary uppercase mb-1">Canceladas</p>
+        <p class="font-headline-md text-headline-md text-on-surface" id="stat-canceladas">—</p>
+      </div>
+      <div class="w-10 h-10 rounded-full bg-surface-container-highest flex items-center justify-center text-secondary">
+        <span class="material-symbols-outlined">cancel</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Tabla de citas recientes -->
+<section>
+  <div class="flex justify-between items-end mb-5">
+    <h3 class="font-headline-sm text-headline-sm text-on-surface">Citas Recientes</h3>
+    <a href="{{ url_for('autenticacion.vista_historial') }}"
+       class="text-primary-container hover:text-primary transition-colors font-body-md flex items-center gap-1 text-sm">
+      Ver historial completo
+      <span class="material-symbols-outlined text-base">arrow_forward</span>
+    </a>
+  </div>
+
+  <div class="bg-surface-container-low border border-surface-container-highest rounded-lg overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="bg-surface-container-highest border-b border-surface-container-highest">
+            <th class="font-table-header text-table-header text-secondary uppercase px-6 py-4">Servicio</th>
+            <th class="font-table-header text-table-header text-secondary uppercase px-6 py-4">Fecha</th>
+            <th class="font-table-header text-table-header text-secondary uppercase px-6 py-4">Estilista</th>
+            <th class="font-table-header text-table-header text-secondary uppercase px-6 py-4">Estado</th>
+            <th class="font-table-header text-table-header text-secondary uppercase px-6 py-4 text-right">Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="tabla-citas-recientes" class="divide-y divide-surface-container-highest font-body-md">
+          <tr><td colspan="5" class="px-6 py-8 text-center text-secondary">Cargando citas...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const ESTADO_BADGE = {
+  pendiente:  "bg-surface-container-highest text-secondary border-surface-container-highest",
+  confirmada: "bg-primary-container/20 text-primary-container border-primary-container/30",
+  atendida:   "bg-surface-container-highest text-secondary border-surface-container-highest",
+  cancelada:  "bg-error-container/20 text-error border-error/30",
+};
+
+function formatFecha(iso) {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  return d.toLocaleDateString("es-MX", { day: "2-digit", month: "short", year: "numeric" });
+}
+
+function formatHora(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return d.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" });
+}
+
+function estadoBadge(estado) {
+  const cls = ESTADO_BADGE[estado] || ESTADO_BADGE.pendiente;
+  return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold border ${cls}">
+    <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
+    ${estado.charAt(0).toUpperCase() + estado.slice(1)}
+  </span>`;
+}
+
+async function cargarPanel() {
+  const { ok, data } = await apiFetch("/api/citas");
+  if (!ok) return;
+
+  // Calcular estadísticas
+  const ahora = new Date();
+  const proximas = data.filter(c => new Date(c.fecha_hora) > ahora && ["pendiente","confirmada"].includes(c.estado));
+  const canceladas = data.filter(c => c.estado === "cancelada");
+
+  document.getElementById("stat-total").textContent = data.length;
+  document.getElementById("stat-proximas").textContent = proximas.length;
+  document.getElementById("stat-canceladas").textContent = canceladas.length;
+
+  // Próxima cita
+  document.getElementById("proxima-skeleton").classList.add("hidden");
+  if (proximas.length > 0) {
+    const proxima = proximas.sort((a,b) => new Date(a.fecha_hora) - new Date(b.fecha_hora))[0];
+    document.getElementById("proxima-cita").innerHTML = `
+      <div class="flex justify-between items-start mb-6">
+        <div>
+          <span class="font-label-caps text-label-caps text-primary-container tracking-widest uppercase bg-surface-container-highest px-3 py-1 rounded-full mb-3 inline-block">Próxima Cita</span>
+          <h3 class="font-headline-md text-headline-md text-on-surface mt-2">${proxima.servicio_nombre}</h3>
+        </div>
+        <div>${estadoBadge(proxima.estado)}</div>
+      </div>
+      <div class="grid grid-cols-2 gap-4 pt-5 border-t border-surface-container-highest">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-full bg-surface-container flex items-center justify-center text-primary-container border border-surface-container-highest">
+            <span class="material-symbols-outlined">calendar_month</span>
+          </div>
+          <div>
+            <p class="font-label-caps text-label-caps text-secondary uppercase text-xs">Fecha</p>
+            <p class="font-body-lg text-body-lg text-on-surface font-semibold">${formatFecha(proxima.fecha_hora)}</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-full bg-surface-container flex items-center justify-center text-primary-container border border-surface-container-highest">
+            <span class="material-symbols-outlined">schedule</span>
+          </div>
+          <div>
+            <p class="font-label-caps text-label-caps text-secondary uppercase text-xs">Hora</p>
+            <p class="font-body-lg text-body-lg text-on-surface font-semibold">${formatHora(proxima.fecha_hora)}</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-full bg-surface-container flex items-center justify-center text-primary-container border border-surface-container-highest">
+            <span class="material-symbols-outlined">face</span>
+          </div>
+          <div>
+            <p class="font-label-caps text-label-caps text-secondary uppercase text-xs">Estilista</p>
+            <p class="font-body-lg text-body-lg text-on-surface font-semibold">${proxima.estilista_nombre}</p>
+          </div>
+        </div>
+      </div>`;
+    document.getElementById("proxima-cita").classList.remove("hidden");
+  } else {
+    document.getElementById("sin-proxima-cita").classList.remove("hidden");
+  }
+
+  // Tabla de citas recientes (últimas 5)
+  const recientes = [...data].sort((a,b) => new Date(b.fecha_hora) - new Date(a.fecha_hora)).slice(0, 5);
+  const tbody = document.getElementById("tabla-citas-recientes");
+  if (!recientes.length) {
+    tbody.innerHTML = `<tr><td colspan="5" class="px-6 py-8 text-center text-secondary">Aún no tienes citas registradas.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = recientes.map(c => `
+    <tr class="hover:bg-surface-container-high transition-colors h-[56px]">
+      <td class="px-6 py-3 text-on-surface">${c.servicio_nombre}</td>
+      <td class="px-6 py-3 text-secondary">${formatFecha(c.fecha_hora)}</td>
+      <td class="px-6 py-3 text-secondary">${c.estilista_nombre}</td>
+      <td class="px-6 py-3">${estadoBadge(c.estado)}</td>
+      <td class="px-6 py-3 text-right">
+        <a href="{{ url_for('autenticacion.vista_mis_citas') }}"
+           class="text-primary-container hover:text-primary border border-primary-container px-3 py-1 rounded text-xs transition-colors">
+          Ver detalles
+        </a>
+      </td>
+    </tr>`).join("");
+}
+
+cargarPanel();
+</script>
+{% endblock %}

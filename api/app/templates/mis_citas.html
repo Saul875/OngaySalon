@@ -1,0 +1,189 @@
+{% extends "base_cliente.html" %}
+{% block titulo %}Mis Citas — Ongay Salón{% endblock %}
+{% block titulo_pagina %}Mis citas{% endblock %}
+
+{% block contenido %}
+<div class="mb-8">
+  <p class="text-secondary font-body-lg">Gestiona y revisa todas tus citas programadas.</p>
+</div>
+
+<!-- Filtros -->
+<section class="bg-surface-container-low border border-surface-container-highest rounded-lg p-6 mb-8">
+  <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+    <div>
+      <label class="block font-label-caps text-secondary uppercase mb-2">Fecha Inicial</label>
+      <input type="date" id="filtro-fecha-inicio" class="w-full bg-surface-container border border-surface-container-highest rounded text-on-surface p-2.5 custom-focus">
+    </div>
+    <div>
+      <label class="block font-label-caps text-secondary uppercase mb-2">Fecha Final</label>
+      <input type="date" id="filtro-fecha-fin" class="w-full bg-surface-container border border-surface-container-highest rounded text-on-surface p-2.5 custom-focus">
+    </div>
+    <div>
+      <label class="block font-label-caps text-secondary uppercase mb-2">Estado</label>
+      <select id="filtro-estado" class="w-full bg-surface-container border border-surface-container-highest rounded text-on-surface p-2.5 custom-focus">
+        <option value="">Todos los estados</option>
+        <option value="pendiente">Pendiente</option>
+        <option value="confirmada">Confirmada</option>
+        <option value="atendida">Atendida</option>
+        <option value="cancelada">Cancelada</option>
+      </select>
+    </div>
+    <div class="flex gap-2">
+      <button id="btn-aplicar-filtros" class="flex-1 bg-primary-container text-on-primary font-bold py-2.5 rounded hover:bg-primary transition-colors text-sm">
+        Filtrar
+      </button>
+      <button id="btn-limpiar-filtros" class="bg-surface-container-highest text-secondary hover:text-on-surface px-4 py-2.5 rounded transition-colors text-sm">
+        Limpiar
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- Tabla -->
+<section class="bg-surface-container-low border border-surface-container-highest rounded-lg overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="w-full text-left border-collapse">
+      <thead class="bg-surface-container-highest border-b border-surface-container-highest">
+        <tr>
+          <th class="font-table-header text-secondary uppercase px-6 py-4">Servicio</th>
+          <th class="font-table-header text-secondary uppercase px-6 py-4">Estilista</th>
+          <th class="font-table-header text-secondary uppercase px-6 py-4">Fecha y Hora</th>
+          <th class="font-table-header text-secondary uppercase px-6 py-4">Precio</th>
+          <th class="font-table-header text-secondary uppercase px-6 py-4">Estado</th>
+          <th class="font-table-header text-secondary uppercase px-6 py-4 text-right">Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="tabla-citas" class="divide-y divide-surface-container-highest font-body-md">
+        <tr><td colspan="6" class="px-6 py-8 text-center text-secondary">Cargando citas...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Modal de cancelación -->
+<div id="modal-cancelar" class="fixed inset-0 z-[100] hidden items-center justify-center p-4">
+  <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" id="backdrop-cancelar"></div>
+  <div class="relative bg-surface-container-high border border-surface-container-highest rounded-xl w-full max-w-md shadow-2xl p-6">
+    <div class="flex justify-between items-start mb-4">
+      <div class="w-12 h-12 rounded-full bg-error-container/20 flex items-center justify-center text-error">
+        <span class="material-symbols-outlined">warning</span>
+      </div>
+      <button id="btn-cerrar-modal" class="text-secondary hover:text-on-surface">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+    <h3 class="font-headline-md text-on-surface mb-2">Cancelar Cita</h3>
+    <p class="text-secondary font-body-md mb-6" id="texto-modal-cancelar">¿Estás seguro de que deseas cancelar esta cita? Esta acción no se puede deshacer.</p>
+    <div class="flex gap-3 justify-end">
+      <button id="btn-mantener-cita" class="px-5 py-2 text-secondary hover:text-on-surface">Mantener cita</button>
+      <button id="btn-confirmar-cancelar" class="px-5 py-2 bg-error text-on-error rounded font-bold hover:bg-opacity-90 transition-colors">Sí, cancelar</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let citaACancelarId = null;
+
+const ESTADO_BADGE = {
+  pendiente:  "bg-surface-container-highest text-secondary border-surface-container-highest",
+  confirmada: "bg-primary-container/20 text-primary-container border-primary-container/30",
+  atendida:   "bg-surface-container-highest text-secondary border-surface-container-highest",
+  cancelada:  "bg-error-container/20 text-error border-error/30",
+};
+
+function formatFechaHora(iso) {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  return d.toLocaleDateString("es-MX", { day: "2-digit", month: "short", year: "numeric" }) + " - " +
+         d.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" });
+}
+
+async function cargarCitas() {
+  const fi = document.getElementById("filtro-fecha-inicio").value;
+  const ff = document.getElementById("filtro-fecha-fin").value;
+  const est = document.getElementById("filtro-estado").value;
+
+  let query = "/api/citas?";
+  if (fi) query += `fecha_inicio=${fi}&`;
+  if (ff) query += `fecha_fin=${ff}&`;
+  if (est) query += `estado=${est}&`;
+
+  const { ok, data } = await apiFetch(query);
+  const tbody = document.getElementById("tabla-citas");
+
+  if (!ok || !data.length) {
+    tbody.innerHTML = `<tr><td colspan="6" class="px-6 py-8 text-center text-secondary">No se encontraron citas.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = data.map(c => `
+    <tr class="hover:bg-surface-container-high transition-colors h-[56px]">
+      <td class="px-6 py-3 text-on-surface font-semibold">${c.servicio_nombre}</td>
+      <td class="px-6 py-3 text-secondary">${c.estilista_nombre}</td>
+      <td class="px-6 py-3 text-secondary">${formatFechaHora(c.fecha_hora)}</td>
+      <td class="px-6 py-3 text-on-surface font-semibold">$${c.servicio_precio ? c.servicio_precio.toLocaleString('es-MX') : 0}</td>
+      <td class="px-6 py-3">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold border ${ESTADO_BADGE[c.estado]}">
+          ${c.estado.charAt(0).toUpperCase() + c.estado.slice(1)}
+        </span>
+      </td>
+      <td class="px-6 py-3 text-right">
+        ${['pendiente', 'confirmada'].includes(c.estado) ? `
+          <button onclick="abrirModalCancelar(${c.id}, '${c.servicio_nombre}', '${formatFechaHora(c.fecha_hora)}')"
+                  class="text-secondary hover:text-error transition-colors p-1" title="Cancelar cita">
+            <span class="material-symbols-outlined text-xl">cancel</span>
+          </button>
+        ` : '—'}
+      </td>
+    </tr>
+  `).join("");
+}
+
+function abrirModalCancelar(id, servicio, fecha) {
+  citaACancelarId = id;
+  document.getElementById("texto-modal-cancelar").textContent = `¿Estás seguro de cancelar la cita para "${servicio}" del ${fecha}?`;
+  const m = document.getElementById("modal-cancelar");
+  m.classList.remove("hidden");
+  m.classList.add("flex");
+}
+
+function cerrarModalCancelar() {
+  citaACancelarId = null;
+  const m = document.getElementById("modal-cancelar");
+  m.classList.add("hidden");
+  m.classList.remove("flex");
+}
+
+document.getElementById("btn-cerrar-modal").onclick = cerrarModalCancelar;
+document.getElementById("btn-mantener-cita").onclick = cerrarModalCancelar;
+document.getElementById("backdrop-cancelar").onclick = cerrarModalCancelar;
+
+document.getElementById("btn-confirmar-cancelar").onclick = async () => {
+  if (!citaACancelarId) return;
+  const { ok, data } = await apiFetch(`/api/citas/${citaACancelarId}/estado`, {
+    method: "PATCH",
+    body: { estado: "cancelada" }
+  });
+
+  cerrarModalCancelar();
+  if (ok) {
+    mostrarToast("Cita cancelada correctamente.", "exito");
+    cargarCitas();
+  } else {
+    mostrarToast(data.error || "Error al cancelar cita.", "error");
+  }
+};
+
+document.getElementById("btn-aplicar-filtros").onclick = cargarCitas;
+document.getElementById("btn-limpiar-filtros").onclick = () => {
+  document.getElementById("filtro-fecha-inicio").value = "";
+  document.getElementById("filtro-fecha-fin").value = "";
+  document.getElementById("filtro-estado").value = "";
+  cargarCitas();
+};
+
+cargarCitas();
+</script>
+{% endblock %}
